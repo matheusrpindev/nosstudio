@@ -8,7 +8,9 @@ Três serviços, cada um com plano gratuito:
 | **Turso** | banco de dados | 5 GB, 100 bancos, restauração do último dia |
 | **Cloudflare R2** | fotos, vídeos e arquivos enviados | 10 GB guardados, saída de dados grátis |
 
-Nenhum dos três coloca marca no site. Com domínio próprio, o endereço `.netlify.app` deixa de aparecer.
+**Selo do Netlify:** em projeto gratuito criado a partir de 19/08/2026, o Netlify mostra um selo "Built with
+Netlify" no site, **mesmo com domínio próprio**. Para tirar o selo é preciso um plano pago (Personal, US$ 9/mês em
+dez/2026). Turso e R2 não colocam marca. Com domínio próprio, só o endereço `.netlify.app` deixa de aparecer.
 
 > Ordem: Turso → R2 → Netlify → primeira conta → testes → domínio. Anote os valores marcados com 🔑 num lugar
 > seguro (gerenciador de senhas). **Eles não vão para o chat nem para o código**: só para as variáveis do Netlify.
