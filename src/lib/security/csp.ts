@@ -24,7 +24,14 @@
 export type CspOptions = {
   /** Desenvolvimento: o React usa `eval` para reconstruir pilhas de erro (só em dev). */
   dev: boolean;
+  /**
+   * Origem do armazenamento externo de arquivos (Cloudflare R2), quando configurado — ver `storageOrigin()` em
+   * src/lib/env.ts. A rota /media redireciona para lá, e o painel envia arquivos direto ao bucket.
+   */
+  storageOrigin?: string | null;
 };
+
+const storage = (origin: string | null | undefined) => (origin && /^https?:\/\/[a-z0-9.:-]+$/i.test(origin) ? [origin] : []);
 
 /** Vídeos de portfólio, serviços e depoimentos: só os players oficiais (YouTube no modo sem cookies e Vimeo). */
 const VIDEO_FRAMES = ["https://www.youtube-nocookie.com", "https://player.vimeo.com"];
@@ -59,11 +66,11 @@ function base(scriptSrc: string[]): Record<string, string[]> {
 }
 
 /** Política do site público (estático): sem nonce. Uploads vêm de /media (mesma origem). */
-export function publicCsp({ dev }: CspOptions): string {
+export function publicCsp({ dev, storageOrigin }: CspOptions): string {
   return serialize({
     ...base(["'self'", "'unsafe-inline'", ...(dev ? ["'unsafe-eval'"] : [])]),
-    "img-src": ["'self'", "data:"],
-    "media-src": ["'self'"],
+    "img-src": ["'self'", "data:", ...storage(storageOrigin)],
+    "media-src": ["'self'", ...storage(storageOrigin)],
   });
 }
 
@@ -71,12 +78,14 @@ export function publicCsp({ dev }: CspOptions): string {
  * Política dos ambientes privados (renderização por requisição): só roda script com o `nonce` desta resposta.
  * `blob:` em imagem/mídia: prévias locais de arquivos no painel.
  */
-export function privateCsp(nonce: string, { dev }: CspOptions): string {
+export function privateCsp(nonce: string, { dev, storageOrigin }: CspOptions): string {
   if (!/^[A-Za-z0-9+/_-]+={0,2}$/.test(nonce)) throw new Error("nonce inválido");
   return serialize({
     ...base(["'self'", `'nonce-${nonce}'`, "'strict-dynamic'", ...(dev ? ["'unsafe-eval'"] : [])]),
-    "img-src": ["'self'", "data:", "blob:"],
-    "media-src": ["'self'", "blob:"],
+    // envio direto do painel ao bucket (URL assinada) — ver src/components/ui/media-fields.tsx
+    "connect-src": ["'self'", ...storage(storageOrigin)],
+    "img-src": ["'self'", "data:", "blob:", ...storage(storageOrigin)],
+    "media-src": ["'self'", "blob:", ...storage(storageOrigin)],
   });
 }
 

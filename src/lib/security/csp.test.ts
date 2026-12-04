@@ -37,6 +37,19 @@ describe("Content-Security-Policy", () => {
     expect(directive(policy, "img-src")).toContain("blob:");
   });
 
+  it("armazenamento externo (R2): a origem entra em imagem, mídia e (no painel) envio; valor estranho é ignorado", () => {
+    const origin = "https://0123456789abcdef0123456789abcdef.r2.cloudflarestorage.com";
+    const pub = publicCsp({ dev: false, storageOrigin: origin });
+    expect(directive(pub, "img-src")).toContain(origin);
+    expect(directive(pub, "media-src")).toContain(origin);
+    expect(directive(pub, "connect-src")).toEqual(["'self'"]);
+    const priv = privateCsp(createNonce(), { dev: false, storageOrigin: origin });
+    expect(directive(priv, "connect-src")).toEqual(["'self'", origin]);
+    expect(directive(priv, "img-src")).toContain(origin);
+    expect(publicCsp({ dev: false, storageOrigin: "https://x.com; script-src *" })).not.toContain("x.com");
+    expect(directive(publicCsp({ dev: false, storageOrigin: null }), "img-src")).toEqual(["'self'", "data:"]);
+  });
+
   it("nonce: 128 bits em base64, um diferente a cada chamada; valor estranho é recusado", () => {
     const a = createNonce();
     expect(a).toMatch(/^[A-Za-z0-9+/]{22}==$/);

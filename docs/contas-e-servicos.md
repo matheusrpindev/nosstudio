@@ -34,9 +34,9 @@ Regras deste documento:
 
 **Para que serve:** é o computador na internet onde o site e o painel ficam ligados 24 horas. O projeto foi feito para rodar em **Docker numa VPS** (um servidor virtual pequeno). O banco de dados e os arquivos enviados (fotos, contratos, comprovantes) ficam no próprio servidor, em uma pasta que precisa ser **persistente**.
 
-O README explica as alternativas. Serviços que oferecem disco persistente também funcionam. Hospedagens sem disco **não servem para este projeto hoje**, porque os arquivos enviados precisam de um disco que não se apague.
+O README explica as alternativas. Serviços que oferecem disco persistente também funcionam. Para começar **sem custo mensal**, o projeto também roda no **Netlify**, com o banco no **Turso** e os arquivos no **Cloudflare R2**, três serviços com plano gratuito (passo a passo em `docs/publicacao-netlify.md`). Nesse caso são três contas em nome da NÓS em vez de uma. O limite do plano grátis do Netlify é mensal: se ele acabar, o site pausa até o mês seguinte ou até alguém passar para um plano pago.
 
-**Custa:** costuma ser pago, mensal ou anual. Valor: **a definir com o desenvolvedor**. Não há serviço pago obrigatório além da hospedagem e do domínio.
+**Custa:** no começo pode ser grátis (Netlify + Turso + R2, dentro dos limites gratuitos). Com mais acesso, ou numa VPS, passa a ser pago, mensal ou anual. Valor: **a definir com o desenvolvedor**. Não há serviço pago obrigatório além da hospedagem e do domínio.
 
 **Titular:** os sócios. A conta do provedor (e o acesso ao servidor) deve ser da NÓS Studio. O desenvolvedor entra como usuário convidado, quando o provedor permitir.
 

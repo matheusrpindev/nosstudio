@@ -154,7 +154,10 @@ senha nova, mudar o e-mail ou desativar a conta invalida os links de redefiniç�
 | `APP_SECRET` | Segredo da aplicação — **obrigatório em produção** (`openssl rand -base64 48`) | — |
 | `DATABASE_URL` | Banco. Arquivo local ou `libsql://…` (Turso) | `file:./data/nos.db` |
 | `DATABASE_AUTH_TOKEN` | Token do banco remoto, se houver | — |
-| `UPLOAD_DIR` | Pasta dos arquivos enviados (precisa ser persistente) | `./data/uploads` |
+| `UPLOAD_DIR` | Pasta dos arquivos enviados (precisa ser persistente; ignorada com R2) | `./data/uploads` |
+| `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` | Arquivos no Cloudflare R2 em vez do disco (obrigatório no Netlify) | — |
+| `CLIENT_IP_HEADER` | Cabeçalho de IP próprio da hospedagem (Netlify: `x-nf-client-connection-ip`); com ele, `TRUSTED_PROXIES` é ignorado | — |
+| `CRON_SECRET` | Segredo da tarefa agendada dos lembretes (`/api/cron/lembretes`); vazio = rota desligada | — |
 | `APP_TIMEZONE` | Fuso do estúdio (agenda, prazos, avisos) | `America/Sao_Paulo` |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | E-mail de recuperação de senha e aviso de novo lead | — |
 | `TRUSTED_PROXIES` | Quantos proxies ficam na frente do app: só Nginx, Caddy ou Traefik = 1; Cloudflare + Nginx = 2 | `1` |
@@ -186,7 +189,12 @@ para todo mundo; com o número maior, o visitante consegue forjar o próprio IP.
 
 O domínio, a hospedagem e as contas devem ficar em nome da NÓS Studio.
 
-**Recomendado — servidor próprio (VPS) com Docker.** Um servidor pequeno basta. O repositório traz `Dockerfile` e
+**Começo sem custo mensal — Netlify + Turso + Cloudflare R2.** Passo a passo completo em
+[`docs/publicacao-netlify.md`](docs/publicacao-netlify.md): banco no Turso, arquivos no R2 (envio direto do
+navegador ao bucket; `/media` redireciona para um link temporário), lembretes por tarefa agendada
+(`netlify/functions/lembretes.mts`) e configuração em `netlify.toml`.
+
+**Servidor próprio (VPS) com Docker.** Um servidor pequeno basta. O repositório traz `Dockerfile` e
 `docker-compose.yml`; os dados ficam no volume `/app/data` (banco + uploads).
 
 ```bash
@@ -235,9 +243,10 @@ processos, como systemd ou pm2). Vale a mesma regra: inicie com `BIND_HOST=127.0
 do ambiente do processo, não do `.env`: o app passa a aceitar só conexões do proxy no mesmo servidor) ou feche a
 porta 3000 no firewall, e faça o proxy sobrescrever os cabeçalhos.
 
-**Vercel e similares (sem disco):** o banco pode ir para o Turso (`DATABASE_URL=libsql://…`), mas os **arquivos
-enviados precisam de disco persistente** e ainda não há adaptador para armazenamento em nuvem (S3/R2). Enquanto ele
-não existir, prefira as opções acima. O ponto de extensão está em `src/server/media/storage.ts`.
+**Outras hospedagens sem disco:** banco no Turso (`DATABASE_URL=libsql://…`) e arquivos no R2 (`R2_*`), como no
+guia do Netlify. Os lembretes precisam de algo que chame `POST /api/cron/lembretes` a cada poucos minutos com
+`Authorization: Bearer $CRON_SECRET`, e o IP do visitante precisa de `CLIENT_IP_HEADER` ou `TRUSTED_PROXIES`
+corretos.
 
 ### Depois de publicar
 

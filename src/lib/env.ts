@@ -40,6 +40,43 @@ export const env = {
    * Cloudflare + Nginx = 2. Valor inválido ou menor que 1 vale 1.
    */
   trustedProxies: Math.max(1, Math.floor(Number(process.env.TRUSTED_PROXIES)) || 1),
+  /**
+   * Cabeçalho com o IP do visitante posto pela plataforma de hospedagem, quando ela tem um próprio e confiável
+   * (Netlify: `x-nf-client-connection-ip`). Vazio = usa X-Forwarded-For com `trustedProxies`.
+   */
+  clientIpHeader: (process.env.CLIENT_IP_HEADER || "").trim().toLowerCase(),
+  /**
+   * Cloudflare R2 (armazenamento dos uploads). Com as quatro variáveis preenchidas, os arquivos vão para o
+   * bucket em vez do disco local. `R2_ENDPOINT` só serve para testes (servidor compatível com S3 local).
+   */
+  r2: {
+    accountId: process.env.R2_ACCOUNT_ID || "",
+    accessKeyId: process.env.R2_ACCESS_KEY_ID || "",
+    secretAccessKey: process.env.R2_SECRET_ACCESS_KEY || "",
+    bucket: process.env.R2_BUCKET || "",
+    endpoint: (process.env.R2_ENDPOINT || "").replace(/\/+$/, ""),
+  },
+  /** Segredo das chamadas agendadas (`/api/cron/lembretes`). Vazio = a rota fica desligada. */
+  cronSecret: process.env.CRON_SECRET || "",
 };
+
+export const r2Configured = () => Boolean(env.r2.accessKeyId && env.r2.secretAccessKey && env.r2.bucket && (env.r2.accountId || env.r2.endpoint));
+
+/**
+ * Origem (esquema + host) do R2, para a Content-Security-Policy deixar o navegador buscar imagens/vídeos e
+ * enviar arquivos direto ao bucket. Função pura das variáveis de ambiente: serve ao next.config.ts e ao proxy.
+ */
+export function storageOrigin(source: Record<string, string | undefined> = process.env): string | null {
+  const endpoint = (source.R2_ENDPOINT || "").trim();
+  if (endpoint) {
+    try {
+      return new URL(endpoint).origin;
+    } catch {
+      return null;
+    }
+  }
+  const account = (source.R2_ACCOUNT_ID || "").trim();
+  return /^[a-f0-9]{32}$/i.test(account) ? `https://${account.toLowerCase()}.r2.cloudflarestorage.com` : null;
+}
 
 export const smtpConfigured = () => Boolean(env.smtp.host && env.smtp.from);

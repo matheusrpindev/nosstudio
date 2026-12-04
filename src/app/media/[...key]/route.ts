@@ -42,6 +42,25 @@ export async function GET(request: Request, context: { params: Promise<{ key: st
     if (!user || user.mustChangePassword || !(await canReadRestrictedMedia(user, row))) return notFound();
   }
 
+  const inlineable = row.mime === "application/pdf" || row.mime.startsWith("image/");
+  const wantsInline = new URL(request.url).searchParams.get("inline") === "1";
+  const disposition = isPrivate ? contentDisposition(row.originalName, inlineable && wantsInline) : undefined;
+
+  // Armazenamento externo (R2): o arquivo não passa pelo servidor — depois de conferido o acesso, o navegador vai
+  // a uma URL assinada e curta do bucket (que responde trechos/Range sozinho). Público: o redirecionamento fica
+  // 15 min em cache e a URL vale 3 h; restrito: não fica em cache e vale 5 min.
+  if (storage.signedGetUrl) {
+    const location = await storage.signedGetUrl(key, { expiresInSeconds: restricted ? 300 : 3 * 3600, contentType: row.mime, disposition });
+    return new Response(null, {
+      status: 302,
+      headers: {
+        Location: location,
+        "Cache-Control": restricted ? "private, no-store" : "public, max-age=900",
+        "X-Content-Type-Options": "nosniff",
+      },
+    });
+  }
+
   const info = await storage.stat(key);
   if (!info) return notFound();
 
@@ -55,13 +74,7 @@ export async function GET(request: Request, context: { params: Promise<{ key: st
     "Cache-Control": restricted ? "private, no-store" : "public, max-age=86400",
   });
 
-  const inlineable = row.mime === "application/pdf" || row.mime.startsWith("image/");
-  const wantsInline = new URL(request.url).searchParams.get("inline") === "1";
-  if (isPrivate) {
-    const fallback = row.originalName.replace(/[^\x20-\x7e]/g, "_").replace(/["\\]/g, "_");
-    const disposition = inlineable && wantsInline ? "inline" : "attachment";
-    headers.set("Content-Disposition", `${disposition}; filename="${fallback}"; filename*=UTF-8''${encodeURIComponent(row.originalName)}`);
-  }
+  if (disposition) headers.set("Content-Disposition", disposition);
   if (!restricted && request.headers.get("if-none-match") === etag) return new Response(null, { status: 304, headers });
 
   // Pedido de trecho. `If-Range`: só vale se o cliente tem ESTA versão do arquivo; senão, vai o arquivo inteiro.
@@ -76,7 +89,13 @@ export async function GET(request: Request, context: { params: Promise<{ key: st
     const { start, end } = wanted.range;
     headers.set("Content-Range", `bytes ${start}-${end}/${info.size}`);
     headers.set("Content-Length", String(end - start + 1));
-    return new Response(storage.stream(key, wanted.range), { status: 206, headers });
+    return new Response(await storage.stream(key, wanted.range), { status: 206, headers });
   }
-  return new Response(storage.stream(key), { headers });
+  return new Response(await storage.stream(key), { headers });
+}
+
+/** Content-Disposition com o nome original (ASCII de reserva + forma UTF-8). */
+function contentDisposition(originalName: string, inline: boolean): string {
+  const fallback = originalName.replace(/[^\x20-\x7e]/g, "_").replace(/["\\]/g, "_");
+  return `${inline ? "inline" : "attachment"}; filename="${fallback}"; filename*=UTF-8''${encodeURIComponent(originalName)}`;
 }

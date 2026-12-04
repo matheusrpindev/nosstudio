@@ -44,8 +44,23 @@ export async function runReminderTick(state: State = (holder.__nosReminders ??= 
   }
 }
 
+/**
+ * Passada chamada de fora (tarefa agendada da hospedagem, a cada 5 minutos — ver /api/cron/lembretes): os
+ * lembretes sempre; a limpeza só na primeira chamada de cada bloco de 6 horas (UTC), já que não há memória
+ * entre uma chamada e outra numa função sem servidor.
+ */
+export async function runScheduledTick(now = new Date()): Promise<"ok" | "pulada" | "erro"> {
+  const firstOfBlock = now.getUTCHours() % 6 === 0 && now.getUTCMinutes() < 5;
+  return runReminderTick({ timer: null, running: false, runs: firstOfBlock ? 0 : 1 });
+}
+
+/** Hospedagem "sem servidor" (Netlify/AWS Lambda): não há processo de longa duração para um relógio interno. */
+function isServerless(): boolean {
+  return Boolean(process.env.AWS_LAMBDA_FUNCTION_NAME || process.env.NETLIFY);
+}
+
 export function startReminderTimer(): boolean {
-  if (process.env.REMINDERS_TIMER === "off") return false;
+  if (process.env.REMINDERS_TIMER === "off" || isServerless()) return false;
   const state = (holder.__nosReminders ??= { timer: null, running: false, runs: 0 });
   if (state.timer) return false;
   state.timer = setInterval(() => void runReminderTick(state), INTERVAL_MS);

@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { storageOrigin } from "@/lib/env";
 import { createNonce, PRIVATE_CSP_PATH, privateCsp } from "@/lib/security/csp";
 
 /**
@@ -57,7 +58,7 @@ export function proxy(request: NextRequest) {
 /** Segue para a página com a política com nonce nos dois sentidos (requisição → Next; resposta → navegador). */
 function withCsp(request: NextRequest): NextResponse {
   if (!PRIVATE_CSP_PATH.test(request.nextUrl.pathname)) return NextResponse.next();
-  const policy = privateCsp(createNonce(), { dev: process.env.NODE_ENV !== "production" });
+  const policy = privateCsp(createNonce(), { dev: process.env.NODE_ENV !== "production", storageOrigin: storageOrigin() });
   const headers = new Headers(request.headers);
   headers.set("content-security-policy", policy);
   const response = NextResponse.next({ request: { headers } });

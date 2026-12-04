@@ -60,11 +60,62 @@ function readError(body: unknown, fallback: string): string {
   return fallback;
 }
 
-/** Envia um arquivo para a API do painel, com progresso (0–1). Rejeita com `Error(mensagem pt-BR)`. */
-export function uploadMedia(
-  file: File,
-  options: { visibility: "public" | "private"; kind?: "video"; alt?: string; onProgress?: (fraction: number) => void },
-): Promise<MediaValue> {
+type UploadOptions = { visibility: "public" | "private"; kind?: "video"; alt?: string; onProgress?: (fraction: number) => void };
+
+const UPLOAD_FAILED = "Não foi possível enviar o arquivo. Tente de novo.";
+
+/**
+ * Envia um arquivo, com progresso (0–1). Rejeita com `Error(mensagem pt-BR)`.
+ * Com armazenamento externo (R2) o arquivo vai DIRETO do navegador para o bucket (URL assinada) e o servidor só
+ * o processa depois — hospedagens como o Netlify não aceitam corpos grandes. Sem ele, multipart para a API.
+ */
+export async function uploadMedia(file: File, options: UploadOptions): Promise<MediaValue> {
+  const ticket = await postJson(`${MEDIA_ENDPOINT}/upload`, { size: file.size, visibility: options.visibility, kind: options.kind });
+  if (!ticket || typeof ticket !== "object" || !("direct" in ticket) || ticket.direct !== true) return uploadMultipart(file, options);
+  const { url, tempKey, expires, token } = ticket as unknown as { url: string; tempKey: string; expires: number; token: string };
+
+  await new Promise<void>((resolve, reject) => {
+    const request = new XMLHttpRequest();
+    request.open("PUT", url);
+    request.upload.onprogress = (event) => {
+      // o processamento no servidor ainda falta: a barra para em 95% até ele responder
+      if (event.lengthComputable) options.onProgress?.((event.loaded / event.total) * 0.95);
+    };
+    request.onerror = () => reject(new Error(CONNECTION_ERROR));
+    request.onabort = () => reject(new Error("Envio cancelado."));
+    request.onload = () => (request.status >= 200 && request.status < 300 ? resolve() : reject(new Error(UPLOAD_FAILED)));
+    request.send(file);
+  });
+
+  const done = await postJson(`${MEDIA_ENDPOINT}/upload/complete`, {
+    tempKey,
+    expires,
+    token,
+    name: file.name,
+    visibility: options.visibility,
+    kind: options.kind,
+    alt: options.alt,
+  });
+  const media = done && typeof done === "object" && "media" in done ? (done.media as MediaValue | undefined) : undefined;
+  if (!media || typeof media.id !== "number") throw new Error(UPLOAD_FAILED);
+  options.onProgress?.(1);
+  return media;
+}
+
+/** POST com JSON para a API do painel; erro HTTP vira `Error` com a mensagem do servidor. */
+async function postJson(url: string, body: unknown): Promise<unknown> {
+  let response: Response;
+  try {
+    response = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  } catch {
+    throw new Error(CONNECTION_ERROR);
+  }
+  const data: unknown = await response.json().catch(() => null);
+  if (!response.ok) throw new Error(readError(data, response.status === 413 ? "Arquivo grande demais." : UPLOAD_FAILED));
+  return data;
+}
+
+function uploadMultipart(file: File, options: UploadOptions): Promise<MediaValue> {
   return new Promise((resolve, reject) => {
     const data = new FormData();
     data.append("file", file);
@@ -84,7 +135,7 @@ export function uploadMedia(
       const body: unknown = request.response;
       const media = body && typeof body === "object" && "media" in body ? (body.media as MediaValue | undefined) : undefined;
       if (request.status >= 200 && request.status < 300 && media && typeof media.id === "number") resolve(media);
-      else reject(new Error(readError(body, request.status === 413 ? "Arquivo grande demais." : "Não foi possível enviar o arquivo. Tente de novo.")));
+      else reject(new Error(readError(body, request.status === 413 ? "Arquivo grande demais." : UPLOAD_FAILED)));
     };
     request.send(data);
   });

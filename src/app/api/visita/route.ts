@@ -15,12 +15,11 @@
  */
 import type { NextRequest } from "next/server";
 import { consumeRateLimit } from "@/lib/auth/rate-limit";
-import { rateLimitIp, resolveClientIp, UNKNOWN_IP } from "@/lib/client-ip";
+import { rateLimitIp, UNKNOWN_IP } from "@/lib/client-ip";
 import { todayISO } from "@/lib/dates";
-import { env } from "@/lib/env";
 import { BEACON_MAX_BYTES, parseBeacon } from "@/lib/metrics/beacon";
 import { classifyDevice, classifyOrigin, isBotUserAgent, isPrefetchRequest, parseTrackEvent } from "@/lib/metrics/classify";
-import { isSameOrigin } from "@/lib/request";
+import { clientIpFromHeaders, isSameOrigin } from "@/lib/request";
 import { recordPageview, recordTrackEvent } from "@/server/metrics/collect";
 import { resolvePageKey } from "@/server/metrics/paths";
 import { dailySalt, visitRateKey } from "@/server/metrics/salt";
@@ -82,7 +81,7 @@ export async function POST(request: NextRequest) {
 
     // 4. limite por IP (a chave não guarda o IP e deixa de valer quando o sal do dia é apagado)
     const now = new Date();
-    const ip = rateLimitIp(resolveClientIp(request.headers.get("x-forwarded-for"), request.headers.get("x-real-ip"), env.trustedProxies));
+    const ip = rateLimitIp(clientIpFromHeaders(request.headers));
     const { salt } = await dailySalt(todayISO(now));
     const allowed = await consumeRateLimit(visitRateKey(salt, ip), ip === UNKNOWN_IP ? UNKNOWN_IP_RATE_RULE : RATE_RULE);
     if (!allowed.ok) return reply(429, { "Retry-After": String(allowed.retryAfterSeconds) });

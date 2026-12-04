@@ -111,6 +111,11 @@ scripts/                    migrate.ts, seed.ts, create-user.ts
 - Nada de `dangerouslySetInnerHTML` com conteúdo vindo do banco. Texto rico = markdown via `<Markdown>`.
   Links vindos de formulário passam por `safeHref`/`safeUrl`.
 - Uploads: só pelo pipeline de `src/server/media` (valida tipo real, reencoda imagens, nomes aleatórios).
+  Armazenamento: disco (`UPLOAD_DIR`) ou Cloudflare R2 (`R2_*`; obrigatório no Netlify — `docs/publicacao-netlify.md`).
+  Com R2, `/media/…` confere o acesso e redireciona para URL assinada curta, e o painel envia direto ao bucket
+  (`/painel/api/media/upload` → PUT → `upload/complete`, comprovante HMAC em `direct-upload.ts`); nenhum código lê
+  arquivo enviado do disco fora de `storage.ts`. Coisa que precisa rodar periodicamente entra em `runReminderTick`
+  (temporizador no Docker; `/api/cron/lembretes` + `netlify/functions/lembretes.mts` no Netlify), nunca em `setInterval`.
   Arquivos privados (contratos, comprovantes) só são servidos com sessão. Vídeo curto público (fundo de banner):
   MP4/WebM até 30 MB, só com `kind: "video"`, conferido pelos bytes e guardado sem reencodar. Coluna nova que
   guarda id de mídia precisa entrar em `findMediaUsage` (senão o arquivo é tratado como "sem uso" e apagado).

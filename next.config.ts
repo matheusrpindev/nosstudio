@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { storageOrigin } from "./src/lib/env";
 import { PUBLIC_CSP_SOURCE, publicCsp } from "./src/lib/security/csp";
 
 const isDev = process.env.NODE_ENV !== "production";
@@ -32,6 +33,11 @@ const nextConfig: NextConfig = {
   },
   poweredByHeader: false,
   serverExternalPackages: ["@libsql/client", "libsql", "@node-rs/argon2", "sharp"],
+  // Arquivos lidos do disco em tempo de execução (fontes do PDF e da imagem de compartilhamento, manual do
+  // painel): garantidos no pacote do servidor em hospedagens sem disco próprio (Netlify).
+  outputFileTracingIncludes: {
+    "/*": ["src/fonts/static/**/*", "docs/manual-do-painel.md"],
+  },
   experimental: {
     serverActions: {
       // uploads passam por Route Handler; as actions só carregam formulários de texto
@@ -63,7 +69,7 @@ const nextConfig: NextConfig = {
       // Tudo, exceto os arquivos enviados (que têm política própria logo abaixo).
       { source: "/((?!media/).*)", headers: securityHeaders },
       // CSP do site público (estático, sem nonce). Os ambientes privados recebem a deles do proxy.
-      { source: PUBLIC_CSP_SOURCE, headers: [{ key: "Content-Security-Policy", value: publicCsp({ dev: isDev }) }] },
+      { source: PUBLIC_CSP_SOURCE, headers: [{ key: "Content-Security-Policy", value: publicCsp({ dev: isDev, storageOrigin: storageOrigin() }) }] },
       // Uploads: nada servido daqui pode executar como página (os cabeçalhos do next.config têm
       // precedência sobre os da rota, então a política dos arquivos é definida aqui).
       {

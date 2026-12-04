@@ -1,6 +1,6 @@
 import "server-only";
 import { headers } from "next/headers";
-import { resolveClientIp } from "@/lib/client-ip";
+import { normalizeIp, resolveClientIp, UNKNOWN_IP } from "@/lib/client-ip";
 import { env } from "@/lib/env";
 
 /**
@@ -8,7 +8,15 @@ import { env } from "@/lib/env";
  * quando não dá para saber). Para chaves do limitador de tentativas, passe o resultado por `rateLimitIp()`.
  */
 export async function getClientIp(): Promise<string> {
-  const h = await headers();
+  return clientIpFromHeaders(await headers());
+}
+
+/**
+ * Mesma regra, a partir dos cabeçalhos de uma requisição (Route Handlers). Com `CLIENT_IP_HEADER` (hospedagem que
+ * põe o IP num cabeçalho próprio e confiável, como o Netlify), vale só ele.
+ */
+export function clientIpFromHeaders(h: Headers): string {
+  if (env.clientIpHeader) return normalizeIp(h.get(env.clientIpHeader)) ?? UNKNOWN_IP;
   return resolveClientIp(h.get("x-forwarded-for"), h.get("x-real-ip"), env.trustedProxies);
 }
 

@@ -1,0 +1,17 @@
+# Publicação no Netlify (passo a passo em docs/publicacao-netlify.md).
+# O Netlify reconhece o Next.js sozinho e instala o adaptador dele; aqui só o que é deste projeto.
+
+[build]
+  # 1) aplica as migrações e o conteúdo inicial no banco (Turso), 2) gera o site.
+  #    As duas etapas de banco são idempotentes: rodam a cada publicação sem repetir nada.
+  command = "npm run db:migrate && npm run db:seed && npm run build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "22"
+  # sem envio de estatísticas de uso do Next
+  NEXT_TELEMETRY_DISABLED = "1"
+
+[functions]
+  # funções próprias (só a tarefa agendada dos lembretes); as do site são geradas pelo adaptador do Next
+  directory = "netlify/functions"
