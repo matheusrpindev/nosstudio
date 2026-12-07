@@ -123,7 +123,17 @@ export class R2Storage implements MediaStorage {
 
   private async request(url: string, init: RequestInit & { allow404?: boolean } = {}): Promise<Response> {
     const { allow404, ...rest } = init;
-    const response = await this.client.fetch(url, rest);
+    // Assina e chama `fetch` com URL + opções, NUNCA com um objeto `Request`: o `fetch` do Next refaz todo `Request`
+    // de entrada com o corpo em fluxo, que sai sem `Content-Length`, e o R2 recusa gravação assim (411).
+    const signed = await this.client.sign(url, rest);
+    const send = () => fetch(signed.url, { ...rest, headers: signed.headers });
+    let response = await send();
+    // falha passageira do armazenamento (5xx/429): mais duas tentativas, com uma pausa curta
+    for (let attempt = 1; attempt <= 2 && (response.status >= 500 || response.status === 429); attempt++) {
+      await response.body?.cancel();
+      await new Promise((resolve) => setTimeout(resolve, 150 * attempt));
+      response = await send();
+    }
     if (!response.ok && !(allow404 && response.status === 404)) {
       await response.body?.cancel();
       throw new StorageError(response.status, rest.method ?? "GET");

@@ -7,12 +7,13 @@ const KEY = "pub/2026/12/0123456789abcdef01234567.webp";
 afterEach(() => vi.unstubAllGlobals());
 
 function captureFetch(status = 200, headers: Record<string, string> = {}) {
-  const calls: Request[] = [];
+  const calls: (Request & { rawInput: unknown; rawBody: unknown })[] = [];
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (input: Request) => {
-      calls.push(input);
-      return new Response(status === 200 && input.method === "GET" ? "conteudo" : null, { status, headers });
+    vi.fn(async (input: string | Request, init?: RequestInit) => {
+      const request = new Request(input, init);
+      calls.push(Object.assign(request, { rawInput: input, rawBody: init?.body }));
+      return new Response(status === 200 && request.method === "GET" ? "conteudo" : null, { status, headers });
     }),
   );
   return calls;
@@ -26,6 +27,14 @@ describe("R2Storage", () => {
     expect(calls[0].method).toBe("PUT");
     expect(calls[0].url).toBe(`https://${config.accountId}.r2.cloudflarestorage.com/nos-media/${KEY}`);
     expect(calls[0].headers.get("authorization")).toMatch(/^AWS4-HMAC-SHA256 Credential=AKIDEXEMPLO\/\d{8}\/auto\/s3\/aws4_request/);
+  });
+
+  it("gravação vai como URL + bytes, nunca como objeto Request (o fetch do Next tiraria o Content-Length → 411 no R2)", async () => {
+    const calls = captureFetch();
+    await new R2Storage(config).put(KEY, Buffer.from("abc"));
+    expect(typeof calls[0].rawInput).toBe("string");
+    expect(calls[0].rawBody).toBeInstanceOf(Uint8Array);
+    expect((calls[0].rawBody as Uint8Array).byteLength).toBe(3);
   });
 
   it("recusa chave fora do formato antes de qualquer requisição", async () => {
