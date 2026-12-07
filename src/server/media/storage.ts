@@ -95,6 +95,16 @@ class LocalDiskStorage implements MediaStorage {
   }
 }
 
+/** Resposta de erro do armazenamento externo: guarda o código HTTP para a mensagem dizer o que houve. */
+export class StorageError extends Error {
+  constructor(
+    public status: number,
+    method: string,
+  ) {
+    super(`Armazenamento respondeu ${status} (${method}).`);
+  }
+}
+
 /** Cloudflare R2 pela API compatível com S3 (assinatura AWS v4 via aws4fetch, sem SDK pesado). */
 export class R2Storage implements MediaStorage {
   private client: AwsClient;
@@ -116,7 +126,7 @@ export class R2Storage implements MediaStorage {
     const response = await this.client.fetch(url, rest);
     if (!response.ok && !(allow404 && response.status === 404)) {
       await response.body?.cancel();
-      throw new Error(`Armazenamento respondeu ${response.status} (${rest.method ?? "GET"}).`);
+      throw new StorageError(response.status, rest.method ?? "GET");
     }
     return response;
   }

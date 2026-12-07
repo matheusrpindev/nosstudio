@@ -1,7 +1,7 @@
 import { createMedia, MediaError, toMediaValue } from "@/server/media";
 import { FILE_MAX_BYTES, VIDEO_MAX_BYTES } from "@/server/media/process";
 import { authorize, json } from "./guard";
-import { auditUpload, sizeError, uploadKind } from "./shared";
+import { auditUpload, failureMessage, sizeError, uploadKind } from "./shared";
 
 /**
  * Upload de arquivo pelo painel. multipart/form-data: file, visibility ("public" | "private"), alt e, opcional,
@@ -44,6 +44,6 @@ export async function POST(request: Request) {
   } catch (error) {
     if (error instanceof MediaError) return json({ error: error.message }, error.status);
     console.error("[media] falha no upload", error);
-    return json({ error: "Não foi possível salvar o arquivo. Tente de novo." }, 500);
+    return json({ error: failureMessage(error, "Não foi possível salvar o arquivo") }, 500);
   }
 }

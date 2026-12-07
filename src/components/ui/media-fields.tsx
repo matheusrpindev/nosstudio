@@ -63,6 +63,10 @@ function readError(body: unknown, fallback: string): string {
 type UploadOptions = { visibility: "public" | "private"; kind?: "video"; alt?: string; onProgress?: (fraction: number) => void };
 
 const UPLOAD_FAILED = "Não foi possível enviar o arquivo. Tente de novo.";
+const TELL_SUPPORT = "Tente de novo; se continuar, avise quem cuida do site.";
+/** Falha sem mensagem do servidor (resposta que não é JSON: tempo esgotado, erro da hospedagem): diz a etapa e o código. */
+const stepFailed = (step: string, status: number) => `Não foi possível ${step} (código ${status}). ${TELL_SUPPORT}`;
+const STORAGE_UNREACHABLE = "Não foi possível conectar ao armazenamento de arquivos. Confira a internet e tente de novo; se continuar, avise quem cuida do site.";
 
 /**
  * Envia um arquivo, com progresso (0–1). Rejeita com `Error(mensagem pt-BR)`.
@@ -70,7 +74,7 @@ const UPLOAD_FAILED = "Não foi possível enviar o arquivo. Tente de novo.";
  * o processa depois — hospedagens como o Netlify não aceitam corpos grandes. Sem ele, multipart para a API.
  */
 export async function uploadMedia(file: File, options: UploadOptions): Promise<MediaValue> {
-  const ticket = await postJson(`${MEDIA_ENDPOINT}/upload`, { size: file.size, visibility: options.visibility, kind: options.kind });
+  const ticket = await postJson(`${MEDIA_ENDPOINT}/upload`, { size: file.size, visibility: options.visibility, kind: options.kind }, "preparar o envio");
   if (!ticket || typeof ticket !== "object" || !("direct" in ticket) || ticket.direct !== true) return uploadMultipart(file, options);
   const { url, tempKey, expires, token } = ticket as unknown as { url: string; tempKey: string; expires: number; token: string };
 
@@ -81,9 +85,12 @@ export async function uploadMedia(file: File, options: UploadOptions): Promise<M
       // o processamento no servidor ainda falta: a barra para em 95% até ele responder
       if (event.lengthComputable) options.onProgress?.((event.loaded / event.total) * 0.95);
     };
-    request.onerror = () => reject(new Error(CONNECTION_ERROR));
+    request.onerror = () => reject(new Error(STORAGE_UNREACHABLE));
     request.onabort = () => reject(new Error("Envio cancelado."));
-    request.onload = () => (request.status >= 200 && request.status < 300 ? resolve() : reject(new Error(UPLOAD_FAILED)));
+    request.onload = () =>
+      request.status >= 200 && request.status < 300
+        ? resolve()
+        : reject(new Error(`O armazenamento de arquivos recusou o envio (código ${request.status}). ${TELL_SUPPORT}`));
     request.send(file);
   });
 
@@ -95,15 +102,15 @@ export async function uploadMedia(file: File, options: UploadOptions): Promise<M
     visibility: options.visibility,
     kind: options.kind,
     alt: options.alt,
-  });
+  }, "processar o arquivo");
   const media = done && typeof done === "object" && "media" in done ? (done.media as MediaValue | undefined) : undefined;
   if (!media || typeof media.id !== "number") throw new Error(UPLOAD_FAILED);
   options.onProgress?.(1);
   return media;
 }
 
-/** POST com JSON para a API do painel; erro HTTP vira `Error` com a mensagem do servidor. */
-async function postJson(url: string, body: unknown): Promise<unknown> {
+/** POST com JSON para a API do painel; erro HTTP vira `Error` com a mensagem do servidor (ou a etapa e o código). */
+async function postJson(url: string, body: unknown, step: string): Promise<unknown> {
   let response: Response;
   try {
     response = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -111,7 +118,7 @@ async function postJson(url: string, body: unknown): Promise<unknown> {
     throw new Error(CONNECTION_ERROR);
   }
   const data: unknown = await response.json().catch(() => null);
-  if (!response.ok) throw new Error(readError(data, response.status === 413 ? "Arquivo grande demais." : UPLOAD_FAILED));
+  if (!response.ok) throw new Error(readError(data, response.status === 413 ? "Arquivo grande demais." : stepFailed(step, response.status)));
   return data;
 }
 
@@ -135,7 +142,7 @@ function uploadMultipart(file: File, options: UploadOptions): Promise<MediaValue
       const body: unknown = request.response;
       const media = body && typeof body === "object" && "media" in body ? (body.media as MediaValue | undefined) : undefined;
       if (request.status >= 200 && request.status < 300 && media && typeof media.id === "number") resolve(media);
-      else reject(new Error(readError(body, request.status === 413 ? "Arquivo grande demais." : UPLOAD_FAILED)));
+      else reject(new Error(readError(body, request.status === 413 ? "Arquivo grande demais." : request.status >= 400 ? stepFailed("enviar o arquivo", request.status) : UPLOAD_FAILED)));
     };
     request.send(data);
   });

@@ -3,7 +3,7 @@ import { createMedia, MediaError, toMediaValue } from "@/server/media";
 import { verifyDirectUpload } from "@/server/media/direct-upload";
 import { storage } from "@/server/media/storage";
 import { authorize, json } from "../../guard";
-import { auditUpload, sizeError, uploadKind } from "../../shared";
+import { auditUpload, failureMessage, sizeError, uploadKind } from "../../shared";
 
 const schema = z.object({
   tempKey: z.string().max(40),
@@ -52,7 +52,7 @@ export async function POST(request: Request) {
   } catch (error) {
     if (error instanceof MediaError) return json({ error: error.message }, error.status);
     console.error("[media] falha ao concluir envio direto", error);
-    return json({ error: "Não foi possível salvar o arquivo. Tente de novo." }, 500);
+    return json({ error: failureMessage(error, "Não foi possível salvar o arquivo") }, 500);
   } finally {
     await direct.discard(input.tempKey).catch(() => undefined);
   }

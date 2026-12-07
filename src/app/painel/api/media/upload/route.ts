@@ -2,7 +2,7 @@ import { z } from "zod";
 import { signDirectUpload, DIRECT_UPLOAD_TTL_SECONDS } from "@/server/media/direct-upload";
 import { storage } from "@/server/media/storage";
 import { authorize, json } from "../guard";
-import { sizeError, uploadKind } from "../shared";
+import { failureMessage, sizeError, uploadKind } from "../shared";
 
 const schema = z.object({
   size: z.number().int().positive(),
@@ -30,6 +30,6 @@ export async function POST(request: Request) {
     return json({ direct: true, url, tempKey, ...signDirectUpload(tempKey, user.id) });
   } catch (error) {
     console.error("[media] falha ao preparar envio direto", error);
-    return json({ error: "Não foi possível preparar o envio. Tente de novo." }, 500);
+    return json({ error: failureMessage(error, "Não foi possível preparar o envio") }, 500);
   }
 }

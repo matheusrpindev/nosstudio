@@ -233,6 +233,8 @@ export async function processImage(input: Buffer): Promise<ProcessedImage> {
     };
   } catch (error) {
     if (error instanceof MediaError) throw error;
+    // o motivo real (arquivo truncado, formato que a biblioteca não abre…) fica no registro do servidor
+    console.error("[media] falha ao ler a imagem", error);
     throw new MediaError("Não foi possível ler esta imagem. O arquivo pode estar corrompido.", 422);
   }
 }
