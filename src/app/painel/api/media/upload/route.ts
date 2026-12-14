@@ -22,7 +22,7 @@ export async function POST(request: Request) {
 
   const parsed = schema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return json({ error: "Requisição inválida." }, 400);
-  const tooBig = sizeError(uploadKind(parsed.data.visibility, parsed.data.kind), parsed.data.size);
+  const tooBig = sizeError(uploadKind(parsed.data.visibility, parsed.data.kind), parsed.data.visibility, parsed.data.size);
   if (tooBig) return json({ error: tooBig }, 413);
 
   try {

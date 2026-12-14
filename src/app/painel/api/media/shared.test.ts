@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { StorageError } from "@/server/media/storage";
-import { failureMessage } from "./shared";
+import { failureMessage, sizeError } from "./shared";
 
 describe("failureMessage — a falha de envio diz em que parte parou", () => {
   it("chaves recusadas pelo armazenamento", () => {
@@ -23,5 +23,22 @@ describe("failureMessage — a falha de envio diz em que parte parou", () => {
     const message = failureMessage(new TypeError("fetch failed: https://conta.r2.exemplo/segredo"), "Não foi possível preparar o envio");
     expect(message).toContain("Não foi possível preparar o envio: erro interno ao processar (código TypeError)");
     expect(message).not.toContain("segredo");
+  });
+});
+
+describe("sizeError — limite por tipo de envio", () => {
+  const MB = 1024 * 1024;
+  it("imagem pública: até 40 MB (foto de câmera passa de 15 MB)", () => {
+    expect(sizeError("image", "public", 31 * MB)).toBeNull();
+    expect(sizeError("image", "public", 40 * MB)).toBeNull();
+    expect(sizeError("image", "public", 40 * MB + 1)).toMatch(/máximo de 40 MB/);
+  });
+  it("arquivo privado: até 25 MB", () => {
+    expect(sizeError("image", "private", 25 * MB)).toBeNull();
+    expect(sizeError("image", "private", 25 * MB + 1)).toMatch(/máximo de 25 MB/);
+  });
+  it("vídeo: até 30 MB", () => {
+    expect(sizeError("video", "public", 30 * MB)).toBeNull();
+    expect(sizeError("video", "public", 30 * MB + 1)).toMatch(/máximo de 30 MB/);
   });
 });

@@ -18,6 +18,7 @@ import { useEffect, useEffectEvent, useId, useRef, useState, type DragEvent, typ
 import { ArrowLeft, ArrowRight, ExternalLink, FileText, Film, ImagePlus, Paperclip, RefreshCw, Trash2, Upload } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useFieldState } from "./form";
+import { prepareImage } from "./prepare-image";
 
 export type MediaValue = {
   id: number;
@@ -32,8 +33,10 @@ export type MediaValue = {
 };
 
 const MEDIA_ENDPOINT = "/painel/api/media";
-const IMAGE_ACCEPT = "image/jpeg,image/png,image/webp,image/avif,image/gif";
-const IMAGE_MAX_BYTES = 15 * 1024 * 1024;
+// HEIC/HEIF (foto de iPhone) entra pela extensão também: no Windows o navegador não conhece o tipo do arquivo
+const IMAGE_ACCEPT = "image/jpeg,image/png,image/webp,image/avif,image/gif,image/heic,image/heif,.heic,.heif";
+const IMAGE_MAX_BYTES = 40 * 1024 * 1024; // o mesmo limite do servidor (src/server/media/process.ts)
+const IMAGE_FORMATS = "JPG, PNG, WebP, HEIC, AVIF ou GIF, até 40 MB";
 const FILE_ACCEPT = ".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip,.txt,.csv,.jpg,.jpeg,.png,.webp,.gif";
 const FILE_MAX_BYTES = 25 * 1024 * 1024;
 const VIDEO_ACCEPT = "video/mp4,video/webm,.mp4,.webm";
@@ -60,7 +63,14 @@ function readError(body: unknown, fallback: string): string {
   return fallback;
 }
 
-type UploadOptions = { visibility: "public" | "private"; kind?: "video"; alt?: string; onProgress?: (fraction: number) => void };
+type UploadOptions = {
+  visibility: "public" | "private";
+  kind?: "video";
+  alt?: string;
+  onProgress?: (fraction: number) => void;
+  /** Avisa que a foto está sendo reduzida no navegador (antes de o envio começar). */
+  onPreparing?: () => void;
+};
 
 const UPLOAD_FAILED = "Não foi possível enviar o arquivo. Tente de novo.";
 const TELL_SUPPORT = "Tente de novo; se continuar, avise quem cuida do site.";
@@ -73,7 +83,13 @@ const STORAGE_UNREACHABLE = "Não foi possível conectar ao armazenamento de arq
  * Com armazenamento externo (R2) o arquivo vai DIRETO do navegador para o bucket (URL assinada) e o servidor só
  * o processa depois — hospedagens como o Netlify não aceitam corpos grandes. Sem ele, multipart para a API.
  */
-export async function uploadMedia(file: File, options: UploadOptions): Promise<MediaValue> {
+export async function uploadMedia(original: File, options: UploadOptions): Promise<MediaValue> {
+  let file = original;
+  // imagem pública: reduz no navegador quando dá (envio mais rápido); na dúvida segue o original
+  if (options.visibility === "public" && options.kind !== "video") {
+    options.onPreparing?.();
+    file = await prepareImage(original);
+  }
   const ticket = await postJson(`${MEDIA_ENDPOINT}/upload`, { size: file.size, visibility: options.visibility, kind: options.kind }, "preparar o envio");
   if (!ticket || typeof ticket !== "object" || !("direct" in ticket) || ticket.direct !== true) return uploadMultipart(file, options);
   const { url, tempKey, expires, token } = ticket as unknown as { url: string; tempKey: string; expires: number; token: string };
@@ -98,7 +114,7 @@ export async function uploadMedia(file: File, options: UploadOptions): Promise<M
     tempKey,
     expires,
     token,
-    name: file.name,
+    name: original.name,
     visibility: options.visibility,
     kind: options.kind,
     alt: options.alt,
@@ -125,7 +141,7 @@ async function postJson(url: string, body: unknown, step: string): Promise<unkno
 function uploadMultipart(file: File, options: UploadOptions): Promise<MediaValue> {
   return new Promise((resolve, reject) => {
     const data = new FormData();
-    data.append("file", file);
+    data.append("file", file, file.name);
     data.append("visibility", options.visibility);
     if (options.kind) data.append("kind", options.kind);
     if (options.alt) data.append("alt", options.alt);
@@ -177,7 +193,36 @@ function discardMedia(id: number): void {
 }
 
 // ------------------------------------------------------------------ peças internas
-type UploadState = { name: string; progress: number; current?: number; total?: number } | null;
+type UploadState = { name: string; progress: number; current?: number; total?: number; preparing?: boolean } | null;
+
+/** Envio que não deu certo: o arquivo fica guardado para repetir só ele, sem escolher tudo de novo. */
+type FailedUpload = { key: string; file: File; message: string };
+let failedKey = 0;
+const failed = (file: File, reason: unknown): FailedUpload => ({ key: `falha-${++failedKey}`, file, message: reason instanceof Error ? reason.message : CONNECTION_ERROR });
+
+function FailedUploads({ items, busy, onRetry, onDismiss }: { items: FailedUpload[]; busy: boolean; onRetry: (item: FailedUpload) => void; onDismiss: (item: FailedUpload) => void }) {
+  if (items.length === 0) return null;
+  return (
+    <ul className="mt-2 grid gap-2" aria-label="Envios que falharam">
+      {items.map((item) => (
+        <li key={item.key} role="alert" className="border-perigo/40 bg-perigo-claro rounded-campo flex flex-col gap-2 border p-3 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-texto min-w-0 text-sm">
+            <strong className="break-all">{item.file.name}</strong> não foi enviado. {item.message}
+          </p>
+          <span className="flex shrink-0 gap-2">
+            <button type="button" className="btn btn-secondary btn-sm min-h-11 sm:min-h-9" disabled={busy} onClick={() => onRetry(item)}>
+              <RefreshCw aria-hidden="true" className="size-4" />
+              Tentar de novo
+            </button>
+            <button type="button" className="btn btn-ghost btn-sm min-h-11 sm:min-h-9" onClick={() => onDismiss(item)}>
+              Dispensar
+            </button>
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 function checkSize(file: File, max: number, what: string): string | null {
   return file.size > max ? `${what} grande demais: "${file.name}" tem ${formatBytes(file.size)} (máximo de ${formatBytes(max)}).` : null;
@@ -206,7 +251,8 @@ function UploadGuard({ active, onBlocked }: { active: boolean; onBlocked: () => 
 
 function ProgressBar({ upload }: { upload: NonNullable<UploadState> }) {
   const percent = Math.round(upload.progress * 100);
-  const prefix = upload.total && upload.total > 1 ? `Enviando ${upload.current} de ${upload.total}` : "Enviando";
+  const verb = upload.preparing ? "Preparando" : "Enviando";
+  const prefix = upload.total && upload.total > 1 ? `${verb} ${upload.current} de ${upload.total}` : verb;
   return (
     <div className="w-full">
       <p className="text-texto mb-1.5 flex justify-between gap-3 text-sm font-medium">
@@ -437,6 +483,7 @@ export function ImageField({ name, label, defaultValue = null, hint, error, aspe
   const [media, setMedia] = useState<MediaValue | null>(defaultValue);
   const [replacing, setReplacing] = useState(false);
   const { upload, setUpload, uploadError, setUploadError } = useUploader();
+  const [failures, setFailures] = useState<FailedUpload[]>([]);
   const rootRef = useRef<HTMLDivElement | null>(null);
 
   const change = (next: MediaValue | null) => {
@@ -448,16 +495,22 @@ export function ImageField({ name, label, defaultValue = null, hint, error, aspe
   const send = async (files: File[]) => {
     const file = files[0];
     if (!file) return;
+    setFailures([]);
     const tooBig = checkSize(file, IMAGE_MAX_BYTES, "Imagem");
     if (tooBig) return setUploadError(tooBig);
     setUploadError(null);
     setUpload({ name: file.name, progress: 0 });
     try {
-      const uploaded = await uploadMedia(file, { visibility: "public", onProgress: (progress) => setUpload({ name: file.name, progress }) });
+      const uploaded = await uploadMedia(file, {
+        visibility: "public",
+        onPreparing: () => setUpload({ name: file.name, progress: 0, preparing: true }),
+        onProgress: (progress) => setUpload({ name: file.name, progress }),
+      });
       change(uploaded);
       setReplacing(false);
     } catch (reason) {
-      setUploadError(reason instanceof Error ? reason.message : CONNECTION_ERROR);
+      // a imagem que estava no campo continua lá; o arquivo fica guardado para repetir o envio
+      setFailures([failed(file, reason)]);
     } finally {
       setUpload(null);
       setUploadError((current) => (current === WAIT_MESSAGE ? null : current));
@@ -514,10 +567,11 @@ export function ImageField({ name, label, defaultValue = null, hint, error, aspe
             upload={upload}
             icon={<ImagePlus className="size-7" />}
             buttonLabel={media ? "Escolher outra imagem" : "Escolher imagem"}
-            description="ou arraste a imagem para cá · JPG, PNG, WebP, AVIF ou GIF, até 15 MB"
+            description={`ou arraste a imagem para cá · ${IMAGE_FORMATS}`}
             describedBy={hint ? `${uid}-hint` : undefined}
             className="min-h-36"
           />
+          <FailedUploads items={failures} busy={upload !== null} onRetry={(item) => void send([item.file])} onDismiss={() => setFailures([])} />
           {media && replacing && upload === null ? (
             <button type="button" className="btn btn-ghost btn-sm mt-2 min-h-11 sm:min-h-9" onClick={() => setReplacing(false)}>
               Cancelar e manter a imagem atual
@@ -544,6 +598,7 @@ export function GalleryField({ name, label, defaultValue = [], max, hint, error,
   const [items, setItems] = useState<MediaValue[]>(defaultValue);
   const [announcement, setAnnouncement] = useState("");
   const { upload, setUpload, uploadError, setUploadError } = useUploader();
+  const [failures, setFailures] = useState<FailedUpload[]>([]);
   const rootRef = useRef<HTMLDivElement | null>(null);
   const pendingFocus = useRef<string | null>(null);
   const itemsRef = useRef(items);
@@ -584,10 +639,16 @@ export function GalleryField({ name, label, defaultValue = [], max, hint, error,
       const step = { name: file.name, current: index + 1, total: queue.length };
       setUpload({ ...step, progress: 0 });
       try {
-        const uploaded = await uploadMedia(file, { visibility: "public", onProgress: (progress) => setUpload({ ...step, progress }) });
+        const uploaded = await uploadMedia(file, {
+          visibility: "public",
+          onPreparing: () => setUpload({ ...step, progress: 0, preparing: true }),
+          onProgress: (progress) => setUpload({ ...step, progress }),
+        });
         change([...itemsRef.current, uploaded]);
       } catch (reason) {
-        errors.push(`${file.name}: ${reason instanceof Error ? reason.message : CONNECTION_ERROR}`);
+        // as que já subiram ficam; esta vai para a lista de falhas, com o arquivo guardado para repetir só ela
+        const failure = failed(file, reason);
+        setFailures((current) => [...current, failure]);
       }
     }
     setUpload(null);
@@ -698,13 +759,22 @@ export function GalleryField({ name, label, defaultValue = [], max, hint, error,
           upload={upload}
           icon={<ImagePlus className="size-7" />}
           buttonLabel={items.length > 0 ? "Adicionar imagens" : "Escolher imagens"}
-          description="ou arraste para cá · JPG, PNG, WebP, AVIF ou GIF, até 15 MB cada"
+          description={`ou arraste para cá · ${IMAGE_FORMATS} cada`}
           describedBy={hint ? `${uid}-hint` : undefined}
         />
       ) : (
         <p className="hint">Limite de {max} imagens atingido. Remova uma para adicionar outra.</p>
       )}
 
+      <FailedUploads
+        items={failures}
+        busy={upload !== null}
+        onRetry={(item) => {
+          setFailures((current) => current.filter((other) => other.key !== item.key));
+          void send([item.file]);
+        }}
+        onDismiss={(item) => setFailures((current) => current.filter((other) => other.key !== item.key))}
+      />
       <Messages name={name} hint={hint} error={error} uploadError={uploadError} hintId={`${uid}-hint`} />
       <span className="sr-only" aria-live="polite">
         {announcement}

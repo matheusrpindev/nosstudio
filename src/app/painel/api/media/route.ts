@@ -1,5 +1,5 @@
 import { createMedia, MediaError, toMediaValue } from "@/server/media";
-import { FILE_MAX_BYTES, VIDEO_MAX_BYTES } from "@/server/media/process";
+import { FILE_MAX_BYTES, IMAGE_MAX_BYTES, VIDEO_MAX_BYTES } from "@/server/media/process";
 import { authorize, json } from "./guard";
 import { auditUpload, failureMessage, sizeError, uploadKind } from "./shared";
 
@@ -14,7 +14,7 @@ export async function POST(request: Request) {
 
   // Recusa cedo pelo cabeçalho; o tamanho real é conferido de novo depois de ler o arquivo.
   const declared = Number(request.headers.get("content-length") ?? 0);
-  if (declared > Math.max(FILE_MAX_BYTES, VIDEO_MAX_BYTES) + 1024 * 1024) return json({ error: "Arquivo grande demais (máximo de 30 MB)." }, 413);
+  if (declared > Math.max(FILE_MAX_BYTES, VIDEO_MAX_BYTES, IMAGE_MAX_BYTES) + 1024 * 1024) return json({ error: "Arquivo grande demais (máximo de 40 MB)." }, 413);
 
   let form: FormData;
   try {
@@ -26,7 +26,7 @@ export async function POST(request: Request) {
   if (!(file instanceof File) || file.size === 0) return json({ error: "Selecione um arquivo para enviar." }, 400);
   const visibility = form.get("visibility") === "private" ? "private" : "public";
   const kind = uploadKind(visibility, form.get("kind"));
-  const tooBig = sizeError(kind, file.size);
+  const tooBig = sizeError(kind, visibility, file.size);
   if (tooBig) return json({ error: tooBig }, 413);
   const alt = typeof form.get("alt") === "string" ? (form.get("alt") as string) : "";
 

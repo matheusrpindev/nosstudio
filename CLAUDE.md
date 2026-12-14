@@ -111,6 +111,8 @@ scripts/                    migrate.ts, seed.ts, create-user.ts
 - Nada de `dangerouslySetInnerHTML` com conteúdo vindo do banco. Texto rico = markdown via `<Markdown>`.
   Links vindos de formulário passam por `safeHref`/`safeUrl`.
 - Uploads: só pelo pipeline de `src/server/media` (valida tipo real, reencoda imagens, nomes aleatórios).
+  Imagem pública: até 40 MB, HEIC convertido no servidor (`heic-decode`), foto grande reduzida no navegador antes do
+  envio (`src/components/ui/prepare-image.ts`); histórico e testes em `docs/envio-de-fotos.md`.
   Armazenamento: disco (`UPLOAD_DIR`) ou Cloudflare R2 (`R2_*`; obrigatório no Netlify — `docs/publicacao-netlify.md`).
   Com R2, `/media/…` confere o acesso e redireciona para URL assinada curta, e o painel envia direto ao bucket
   (`/painel/api/media/upload` → PUT → `upload/complete`, comprovante HMAC em `direct-upload.ts`); nenhum código lê

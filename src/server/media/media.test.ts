@@ -1,6 +1,7 @@
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
-import { checkVideo, MediaError, processImage, sanitizeFileName, sniffFile, sniffImage, sniffVideo, VIDEO_MAX_BYTES } from "./process";
+import { heicBytes } from "./heic-fixture";
+import { checkVideo, IMAGE_MAX_BYTES, MediaError, processImage, sanitizeFileName, sniffFile, sniffImage, sniffVideo, VIDEO_MAX_BYTES } from "./process";
 import { parseRange } from "./range";
 import { isValidStorageKey, mainKeyOf } from "./storage";
 import { mp4Bytes, webmBytes } from "./video-fixtures";
@@ -91,6 +92,49 @@ describe("processamento de imagem", () => {
   it("recusa o que não é imagem e arquivos corrompidos", async () => {
     await expect(processImage(Buffer.from("<svg></svg>"))).rejects.toThrow(MediaError);
     await expect(processImage(Buffer.concat([Buffer.from([0xff, 0xd8, 0xff]), Buffer.alloc(200)]))).rejects.toThrow(MediaError);
+  });
+
+  it("foto HEIC (iPhone): reconhece pela assinatura, converte e respeita a rotação gravada", async () => {
+    const input = heicBytes();
+    expect(sniffImage(input)).toBe("heic");
+    const result = await processImage(input);
+    const meta = await sharp(result.main.buffer).metadata();
+    expect(meta.format).toBe("webp");
+    expect(meta.hasAlpha).toBe(false);
+    // a foto foi tirada "em pé": a rotação do arquivo já vem aplicada (48 de largura por 64 de altura)
+    expect([result.main.width, result.main.height]).toEqual([48, 64]);
+    // em pé, o roxo (esquerda da foto deitada) fica em cima e o lima embaixo
+    const { data } = await sharp(result.main.buffer).raw().toBuffer({ resolveWithObject: true });
+    const pixel = (x: number, y: number) => [...data.subarray((y * 48 + x) * 3, (y * 48 + x) * 3 + 3)];
+    const [topRed, , topBlue] = pixel(24, 6);
+    const [, bottomGreen, bottomBlue] = pixel(24, 58);
+    expect(topBlue).toBeGreaterThan(topRed + 40); // roxo
+    expect(bottomGreen).toBeGreaterThan(bottomBlue + 80); // lima
+  });
+
+  it("AVIF não é confundido com HEIC (mesmo contêiner, marca genérica mif1)", async () => {
+    const avif = await sharp({ create: { width: 64, height: 48, channels: 3, background: "#3B1F8E" } }).avif().toBuffer();
+    expect(sniffImage(avif)).toBe("avif");
+    const generic = Buffer.from(avif);
+    generic.write("mif1", 8, "latin1"); // marca principal genérica, com "avif" entre as compatíveis
+    expect(sniffImage(generic)).toBe("avif");
+  });
+
+  it("HEIC que não abre: mensagem diz o que fazer", async () => {
+    const broken = Buffer.concat([heicBytes().subarray(0, 300), Buffer.alloc(400)]);
+    await expect(processImage(broken)).rejects.toThrow(/Exporte a foto em JPG/);
+  });
+
+  it("imagem grande demais em pixels: a mensagem diz o motivo (não 'arquivo corrompido')", async () => {
+    // 12.100 px de largura: passa do limite por lado; quase não ocupa bytes
+    const wide = await sharp({ create: { width: 12_100, height: 10, channels: 3, background: "#000" } }).png().toBuffer();
+    await expect(processImage(wide)).rejects.toThrow(/grande demais em pixels/);
+  });
+
+  it("limite de tamanho do arquivo: 40 MB", async () => {
+    expect(IMAGE_MAX_BYTES).toBe(40 * 1024 * 1024);
+    const tooBig = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff]), Buffer.alloc(IMAGE_MAX_BYTES)]);
+    await expect(processImage(tooBig)).rejects.toThrow(/máximo de 40 MB/);
   });
 });
 

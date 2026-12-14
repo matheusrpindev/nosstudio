@@ -273,7 +273,14 @@ O site já vem com quatro banners só de texto, com as frases que vocês passara
 
 - Computador: **1920 × 800 px** (deitada).
 - Celular: **1080 × 1350 px** (em pé). Sem a versão de celular, o site usa a de computador também no celular, cortada nas laterais.
-- O painel avisa quando a imagem está fora da proporção ou pequena demais. Fotos podem ser JPG, PNG ou WebP, até 15 MB.
+- O painel avisa quando a imagem está fora da proporção ou pequena demais.
+
+**Envio de fotos (vale para todo campo de imagem do painel)**
+
+- Formatos aceitos: **JPG, PNG, WebP, HEIC** (foto de iPhone), AVIF e GIF, **até 40 MB** por arquivo e até 80 megapixels.
+- Não precisa reduzir a foto antes. O painel prepara a imagem sozinho: foto grande é reduzida no próprio aparelho antes de subir (aparece "Preparando…"), a orientação da câmera e a transparência são respeitadas, e o site guarda uma cópia leve para exibição. **O original não fica no site**: guardem os originais de entrega no Drive.
+- Se um envio falhar, o painel mostra o nome do arquivo, o motivo e o botão **Tentar de novo**. Numa galeria, só o arquivo que falhou é repetido; os que já subiram continuam lá.
+- Trocar a imagem de um campo não tira a anterior do site: a troca só vale quando vocês salvam o formulário.
 
 **Vídeo de fundo** (só no banner de imagem ou vídeo): MP4 ou WebM, **até 30 MB**. Prefiram um trecho curto, de até uns 15 segundos, já comprimido, porque o site entrega o arquivo como vocês enviaram. Ele toca sem som e em repetição, só quando o banner está em tela. Quem pediu menos movimento ou economia de dados no aparelho vê a imagem no lugar do vídeo, por isso enviem também uma **imagem de capa**.
 

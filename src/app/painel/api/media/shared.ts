@@ -1,7 +1,7 @@
 import { logAudit } from "@/lib/audit";
 import type { CurrentUser } from "@/lib/auth";
 import type { Media } from "@/db/schema";
-import { FILE_MAX_BYTES, VIDEO_MAX_BYTES } from "@/server/media/process";
+import { FILE_MAX_BYTES, IMAGE_MAX_BYTES, VIDEO_MAX_BYTES } from "@/server/media/process";
 import { StorageError } from "@/server/media/storage";
 
 /** Regras comuns aos dois jeitos de enviar (multipart pelo servidor ou direto ao armazenamento). */
@@ -12,9 +12,10 @@ export function uploadKind(visibility: "public" | "private", kind: unknown): Upl
   return visibility === "public" && kind === "video" ? "video" : "image";
 }
 
-/** Mensagem de "grande demais" (ou null quando cabe). */
-export function sizeError(kind: UploadKind, size: number): string | null {
+/** Mensagem de "grande demais" (ou null quando cabe). Arquivo público que não é vídeo é sempre imagem. */
+export function sizeError(kind: UploadKind, visibility: "public" | "private", size: number): string | null {
   if (kind === "video") return size > VIDEO_MAX_BYTES ? "Vídeo grande demais (máximo de 30 MB)." : null;
+  if (visibility === "public") return size > IMAGE_MAX_BYTES ? "Imagem grande demais (máximo de 40 MB). Exporte uma cópia menor e envie de novo." : null;
   return size > FILE_MAX_BYTES ? "Arquivo grande demais (máximo de 25 MB)." : null;
 }
 

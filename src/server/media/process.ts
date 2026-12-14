@@ -3,10 +3,15 @@
  * extensão ou pelo MIME que o navegador informa.
  */
 import "server-only";
-import sharp from "sharp";
+import sharp, { type Sharp } from "sharp";
 import type { MediaVariant } from "@/db/schema";
 
-export const IMAGE_MAX_BYTES = 15 * 1024 * 1024;
+/**
+ * Imagem pública: 40 MB no arquivo ENVIADO (foto de câmera em JPG de alta qualidade passa de 15 MB com facilidade;
+ * o painel reduz a foto no navegador quando consegue, e este teto vale para quando não consegue). O que vai para
+ * o site é sempre a cópia reduzida em WebP. O envio vai direto ao armazenamento, sem passar pelo corpo da função.
+ */
+export const IMAGE_MAX_BYTES = 40 * 1024 * 1024;
 export const FILE_MAX_BYTES = 25 * 1024 * 1024;
 /**
  * Vídeo curto do site (fundo de banner): 30 MB. É o bastante para ~15–20 s em 1080p bem comprimido e cabe no
@@ -33,7 +38,19 @@ const startsWith = (buffer: Buffer, bytes: number[], offset = 0) =>
   buffer.length >= offset + bytes.length && bytes.every((byte, index) => buffer[offset + index] === byte);
 const ascii = (buffer: Buffer, start: number, end: number) => buffer.subarray(start, end).toString("latin1");
 
-type ImageKind = "jpeg" | "png" | "webp" | "gif" | "avif";
+type ImageKind = "jpeg" | "png" | "webp" | "gif" | "avif" | "heic";
+
+/** Marcas (`ftyp`) de foto HEIC/HEIF com vídeo HEVC por dentro (iPhone). As mesmas que o decodificador aceita. */
+const HEIC_BRANDS = new Set(["heic", "heix", "hevc", "hevx", "mif1", "msf1"]);
+
+/** Marcas declaradas na caixa `ftyp` (a principal e as compatíveis), ou [] se o arquivo não começa por ela. */
+function ftypBrands(buffer: Buffer): string[] {
+  if (buffer.length < 16 || ascii(buffer, 4, 8) !== "ftyp") return [];
+  const end = Math.min(buffer.readUInt32BE(0), buffer.length, 256);
+  const brands = [ascii(buffer, 8, 12)];
+  for (let offset = 16; offset + 4 <= end; offset += 4) brands.push(ascii(buffer, offset, offset + 4));
+  return brands;
+}
 
 /** Reconhece imagens raster aceitas pela assinatura. SVG/HTML/XML nunca passam daqui. */
 export function sniffImage(buffer: Buffer): ImageKind | null {
@@ -41,7 +58,12 @@ export function sniffImage(buffer: Buffer): ImageKind | null {
   if (startsWith(buffer, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) return "png";
   if (ascii(buffer, 0, 4) === "RIFF" && ascii(buffer, 8, 12) === "WEBP") return "webp";
   if (ascii(buffer, 0, 6) === "GIF87a" || ascii(buffer, 0, 6) === "GIF89a") return "gif";
-  if (ascii(buffer, 4, 8) === "ftyp" && /^(avif|avis)$/.test(ascii(buffer, 8, 12))) return "avif";
+  const brands = ftypBrands(buffer);
+  if (brands.length > 0) {
+    // AVIF e HEIC usam o mesmo contêiner; a marca genérica `mif1` aparece nos dois, então decide o conjunto
+    if (brands.some((brand) => brand === "avif" || brand === "avis")) return "avif";
+    if (HEIC_BRANDS.has(brands[0])) return "heic";
+  }
   return null;
 }
 
@@ -195,20 +217,52 @@ export type ProcessedImage = {
   placeholderColor: string;
 };
 
+const DIMENSIONS_ERROR = "Imagem grande demais em pixels (até 12.000 px por lado e 80 megapixels). Exporte uma cópia menor e envie de novo.";
+
+function checkDimensions(width: number | undefined, height: number | undefined) {
+  if (!width || !height || width > IMAGE_MAX_SIDE || height > IMAGE_MAX_SIDE || width * height > IMAGE_MAX_PIXELS) {
+    throw new MediaError(DIMENSIONS_ERROR, 413);
+  }
+}
+
+/**
+ * Foto HEIC (iPhone) → pixels. A biblioteca de imagens (sharp) não abre o vídeo HEVC que vem dentro do HEIC, então
+ * a leitura é feita por um decodificador à parte (libheif em WebAssembly), carregado só quando chega um arquivo
+ * desses. A rotação gravada no arquivo já vem aplicada. As dimensões são conferidas ANTES de decodificar.
+ */
+async function decodeHeic(input: Buffer): Promise<Sharp> {
+  const { all } = (await import("heic-decode")).default;
+  const images = await all({ buffer: input });
+  try {
+    const image = images[0];
+    checkDimensions(image.width, image.height);
+    const { width, height, data } = await image.decode();
+    // foto de celular não tem transparência: sem o canal alfa o WebP fica menor
+    return sharp(Buffer.from(data.buffer, data.byteOffset, data.byteLength), { raw: { width, height, channels: 4 } }).removeAlpha();
+  } finally {
+    images.dispose();
+  }
+}
+
 /**
  * Imagem pública do site: valida, corrige a orientação, REMOVE metadados (EXIF/GPS), converte para WebP,
  * limita a 2560px e gera versões menores para `srcset`.
  */
 export async function processImage(input: Buffer): Promise<ProcessedImage> {
-  if (input.length > IMAGE_MAX_BYTES) throw new MediaError("Imagem grande demais (máximo de 15 MB).", 413);
-  if (!sniffImage(input)) {
-    throw new MediaError("Formato de imagem não aceito. Envie JPG, PNG, WebP, AVIF ou GIF.", 415);
+  if (input.length > IMAGE_MAX_BYTES) throw new MediaError("Imagem grande demais (máximo de 40 MB). Exporte uma cópia menor e envie de novo.", 413);
+  const kind = sniffImage(input);
+  if (!kind) {
+    throw new MediaError("Formato de imagem não aceito. Envie JPG, PNG, WebP, HEIC, AVIF ou GIF.", 415);
   }
   try {
-    const source = sharp(input, { failOn: "error", limitInputPixels: IMAGE_MAX_PIXELS, animated: false });
-    const meta = await source.metadata();
-    if (!meta.width || !meta.height || meta.width > IMAGE_MAX_SIDE || meta.height > IMAGE_MAX_SIDE) {
-      throw new MediaError("Imagem com dimensões fora do limite (até 12.000 px por lado).", 413);
+    let source: Sharp;
+    if (kind === "heic") {
+      source = await decodeHeic(input);
+    } else {
+      // as dimensões vêm do cabeçalho (sem decodificar): acima do limite, a mensagem diz o motivo de verdade
+      const meta = await sharp(input, { limitInputPixels: false }).metadata();
+      checkDimensions(meta.width, meta.height);
+      source = sharp(input, { failOn: "error", limitInputPixels: IMAGE_MAX_PIXELS, animated: false });
     }
     // .rotate() sem argumentos aplica a orientação do EXIF; a saída do sharp não carrega metadados.
     const main = await source
@@ -235,7 +289,12 @@ export async function processImage(input: Buffer): Promise<ProcessedImage> {
     if (error instanceof MediaError) throw error;
     // o motivo real (arquivo truncado, formato que a biblioteca não abre…) fica no registro do servidor
     console.error("[media] falha ao ler a imagem", error);
-    throw new MediaError("Não foi possível ler esta imagem. O arquivo pode estar corrompido.", 422);
+    throw new MediaError(
+      kind === "heic"
+        ? "Não foi possível converter esta foto HEIC. Exporte a foto em JPG e envie de novo."
+        : "Não foi possível ler esta imagem. O arquivo pode estar corrompido: abra a foto, exporte uma cópia em JPG e envie de novo.",
+      422,
+    );
   }
 }
 

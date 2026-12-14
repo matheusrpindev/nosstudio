@@ -215,8 +215,9 @@ só desvincula — nada é apagado no servidor. Texto alternativo é salvo na ho
 | `FileField` | `MediaValue \| null` | `accept?` | id ou `""` | `f.optionalId()` |
 | `VideoField` | `MediaValue \| null` | — | id ou `""` | `f.optionalId()` |
 
-Comuns: `name`, `label`, `hint?`, `error?`, `onChange?`. Imagens são **públicas** (JPG, PNG, WebP, AVIF ou GIF até
-15 MB; viram WebP). `FileField` envia como **privado** (PDF, Office, zip, txt/csv, imagens; até 25 MB) e mostra nome,
+Comuns: `name`, `label`, `hint?`, `error?`, `onChange?`. Imagens são **públicas** (JPG, PNG, WebP, HEIC, AVIF ou GIF até
+40 MB; viram WebP de no máximo 2560 px). Foto grande é reduzida no navegador antes do envio (`prepare-image.ts`) e
+HEIC é convertido no servidor; o envio que falha fica na tela com **Tentar de novo**, sem perder os que já subiram. `FileField` envia como **privado** (PDF, Office, zip, txt/csv, imagens; até 25 MB) e mostra nome,
 tamanho e link para abrir (`url?inline=1` para PDF/imagem), que só funciona com sessão. `VideoField` envia um
 **vídeo curto público** (MP4 ou WebM até 30 MB, conferido pelos bytes no servidor e guardado sem reencodar; hoje, o
 fundo dos banners). `ImageField` aceita `altField={false}` para esconder o campo de texto alternativo quando o

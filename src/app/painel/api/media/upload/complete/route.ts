@@ -36,7 +36,7 @@ export async function POST(request: Request) {
     const size = await direct.size(input.tempKey);
     if (size === null) return json({ error: "O arquivo não chegou ao armazenamento. Tente de novo." }, 400);
     if (size === 0) return json({ error: "Selecione um arquivo para enviar." }, 400);
-    const tooBig = sizeError(kind, size);
+    const tooBig = sizeError(kind, input.visibility, size);
     if (tooBig) return json({ error: tooBig }, 413);
 
     const row = await createMedia({

@@ -32,7 +32,8 @@ const nextConfig: NextConfig = {
     site: { stale: 300, revalidate: 300, expire: 3600 },
   },
   poweredByHeader: false,
-  serverExternalPackages: ["@libsql/client", "libsql", "@node-rs/argon2", "sharp"],
+  // heic-decode/libheif-js: decodificador de HEIC em WebAssembly (5 MB), carregado sob demanda no envio de fotos
+  serverExternalPackages: ["@libsql/client", "libsql", "@node-rs/argon2", "sharp", "heic-decode", "libheif-js"],
   // Arquivos lidos do disco em tempo de execução (fontes do PDF e da imagem de compartilhamento, manual do
   // painel): garantidos no pacote do servidor em hospedagens sem disco próprio (Netlify).
   outputFileTracingIncludes: {
@@ -44,7 +45,7 @@ const nextConfig: NextConfig = {
       bodySizeLimit: "2mb",
     },
     // o proxy (src/proxy.ts) cobre /painel/**: sem isto, uploads acima de 10 MB seriam truncados
-    proxyClientMaxBodySize: "32mb",
+    proxyClientMaxBodySize: "48mb",
   },
   turbopack: {
     rules: {
