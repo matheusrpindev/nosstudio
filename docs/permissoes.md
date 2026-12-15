@@ -294,6 +294,7 @@ action exportada não começar por um guarda, ou usar `requireUser()` genérico.
 | `orcamentos/actions.ts` | `propostas` | `convertToProjectAction` → + `projetos:editar`; `linkContractAction` → + `contratos:editar` |
 | `contratos/actions.ts` | `contratos` | — |
 | `projetos/actions.ts` | `projetos` | etapa, quadro e checklist → `requireScopedPermission("projetos","editar")` + `scopeAllows`; `addProjectTaskAction` → idem com `projetos:ver` + `tarefas:editar`; criar, editar o cadastro e excluir → módulo inteiro; equipe do projeto → `equipe:editar` |
+| `entregas/actions.ts` | `projetos` (módulo inteiro) | criar e editar → `projetos:editar`; publicar e revogar (`updateDeliveryStatusAction`) e `rotateDeliveryLinkAction` → + `projetos:compartilhar`; `deleteDeliveryAction` → `projetos:excluir` |
 | `tarefas/actions.ts` | `tarefas` | criar, editar, concluir → `requireScopedPermission("tarefas","editar")` + projeto da tarefa lido do banco; excluir → `tarefas:excluir` (módulo inteiro) |
 | `agenda/actions.ts`, `agenda/config/actions.ts` | `agenda` | além da permissão, compromisso **particular** só é alterado por quem participa dele (`src/server/agenda`) |
 | `conteudo/actions.ts` | `conteudo` | — |
@@ -339,6 +340,8 @@ como a tabela manda; página nova sem linha na tabela do teste faz o teste falha
 | `/painel/orcamentos`, `/[id]`, `/modelos` · `/novo` | `propostas:ver` · `propostas:editar` (em `/[id]`, os lançamentos do financeiro só vão ao navegador para quem tem `financeiro:ver`) |
 | `/painel/contratos`, `/[id]`, `/modelos`, `/modelos/[id]` · `/novo`, `/[id]/editar`, `/modelos/novo` | `contratos:ver` · `contratos:editar` |
 | `/painel/projetos` · `/projetos/[id]` · `/novo`, `/[id]/editar` | `requireScopedPermission("projetos", "ver")` (lista com `inScope`) · `requireProjectPermission("projetos", "ver", id)` · `projetos:editar` (em `/[id]`, o cartão "Agenda do projeto" exige `agenda:ver` no módulo inteiro e não mostra particulares de outra pessoa) |
+| `/painel/entregas`, `/entregas/[id]` · `/entregas/novo` | `projetos:ver` · `projetos:editar` — no módulo INTEIRO (o funcionário, que só vê os seus projetos, não entra; o item do menu leva `wholeModule`) |
+| `/entrega/[token]` (pública, fora do painel) | sem login: só entrega **publicada e dentro da validade**, e só o objeto de `toPublicDelivery`. Logado no painel com `projetos:ver`: prévia em qualquer status, sem contar visita. As ações da página (`deliverySignalAction`, `deliveryFeedbackAction`) são públicas, validadas com zod e com teto por entrega |
 | `/painel/tarefas` | `requireScopedPermission("tarefas", "ver")` (lista com `inScope`) |
 | `/painel/agenda`, `/agenda/[id]` · `/agenda/novo`, `/agenda/[id]/editar`, `/agenda/config` | `agenda:ver` · `agenda:editar`. Em `/agenda/[id]`, compromisso particular de outra pessoa abre só como "Ocupado"; `/agenda/[id]/editar` responde **404** para quem não participa dele. `/agenda/config` (categorias, agendas, modelos de checklist) é de quem edita a agenda: as actions de `agenda/config/actions.ts` usam `agenda:editar` (excluir modelo: `agenda:excluir`) |
 | `/painel/conteudo`, `/conteudo/[id]` · `/conteudo/novo` | `conteudo:ver` · `conteudo:editar` |

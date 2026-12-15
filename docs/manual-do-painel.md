@@ -513,6 +513,22 @@ No projeto, o bloco **Equipe do projeto** mostra quem foi incluído e o que cada
 
 O que o funcionário vê do projeto: checklist, etapa, dados e prazos, tarefas e, se tiver **Baixar arquivos**, os links. Ele **não** vê as observações, o backup, a proposta, os contratos, o financeiro nem a equipe. Quem monta a equipe são os sócios e os gestores.
 
+### Entregas (a página que o cliente recebe)
+
+Em **Entregas** vocês montam a página de apresentação de um trabalho — capa, botões para assistir, baixar e copiar a legenda, textos e agradecimento — e mandam o **link** para o cliente.
+
+1. **Nova entrega**: escolham o cliente, o projeto (opcional) e o **modelo** (vídeo, fotografia, casamento, evento, storymaker, identidade visual, design ou livre). O modelo só traz os títulos dos blocos e os nomes dos botões, em branco. Também dá para **copiar a estrutura de outra entrega**: vêm só os títulos e os botões, nunca os textos, links, capa ou dados do outro cliente.
+2. **Preencher**: título, saudação, capa, materiais e textos. Os arquivos ficam no Drive (ou YouTube/Vimeo); aqui entram os **links**. O primeiro material do tipo "Assistir" vira o botão grande logo abaixo da capa. **Campo vazio não aparece** para o cliente. Blocos e materiais podem ser reordenados pelas setas.
+3. **Pré-visualizar**: o botão no topo abre a página como o cliente verá. Enquanto não está publicada, só quem está logado no painel enxerga (com o aviso "Prévia"). O botão **Tema** na página alterna entre claro e escuro.
+4. **Status**: Rascunho → Revisão interna → **Aprovado** → **Publicado**. Só dá para publicar o que foi aprovado e tem cliente, título e pelo menos um material ou texto. **Revogar o link** tira a página do ar na hora. Com uma data em **Válida até**, a entrega passa a **Expirado** sozinha depois daquele dia.
+5. **Enviar**: **Copiar link** ou **Enviar por WhatsApp** (abre a conversa com a mensagem pronta; se o cliente tem WhatsApp no cadastro, já abre nele). Se o link for parar com quem não devia, **Trocar o link** gera outro e o antigo para de abrir.
+
+**Acompanhamento.** O painel mostra quantas vezes a página foi aberta, o último acesso e os cliques em cada material. São só totais: não guardamos quem abriu. Um clique mostra a intenção — **não confirma que o download terminou**. As visitas de quem está logado no painel não contam.
+
+**Avaliação.** No fim da página o cliente pode dar uma nota de 1 a 5 e, se quiser, escrever um depoimento. Há duas autorizações separadas, as duas desmarcadas: publicar o depoimento e usar as imagens no portfólio. **Nada é publicado sozinho**: com a autorização, cadastrem o depoimento em Editar site › Depoimentos e revisem antes de publicar.
+
+Quem pode: quem vê Projetos no painel inteiro (admin, sócio, gestor, técnico). Publicar, revogar e trocar o link exigem a permissão de **compartilhar**; excluir, a de **excluir** (o gestor não exclui).
+
 ### Conteúdo (calendário editorial)
 
 Em **Conteúdo** vocês organizam as publicações da NÓS e dos clientes, em três visões: **Calendário**, **Quadro** e **Lista e ideias**. Cada item passa por **Ideia**, **Roteiro**, **Gravação**, **Edição**, **Aprovação** e **Publicado**, com campos para tema, conta, rede, formato, roteiro, chamada para ação e link do material.

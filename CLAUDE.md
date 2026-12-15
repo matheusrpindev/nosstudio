@@ -25,6 +25,7 @@ src/app/(site)/…            páginas públicas: /, /sobre, /servicos, /servico
 src/app/(auth)/…            /login, /recuperar-senha, /redefinir-senha, /convite (aceite), /conta/senha (troca fora do painel)
 src/app/painel/…            painel (protegido). Um diretório por módulo.
 src/app/media/[...key]/     entrega de uploads
+src/app/entrega/[token]/    página pública de uma entrega ao cliente (link com segredo; sem login)
 src/components/brand/       <Logo /> e motivos da marca
 src/components/ui/          kit do painel (ver src/components/ui/README.md)
 src/components/site/        componentes do site público
@@ -124,6 +125,11 @@ scripts/                    migrate.ts, seed.ts, create-user.ts
   MP4/WebM até 30 MB, só com `kind: "video"`, conferido pelos bytes e guardado sem reencodar. Coluna nova que
   guarda id de mídia precisa entrar em `findMediaUsage` (senão o arquivo é tratado como "sem uso" e apagado).
 - Registre ações relevantes com `logAudit()` (`@/lib/audit`). Nunca grave senha/token em log.
+- **Entregas** (`/painel/entregas`, permissão do módulo `projetos` inteiro; página pública `/entrega/<token>`): a página
+  do cliente recebe SÓ o objeto de `toPublicDelivery` (`src/lib/deliveries.ts`) — nome interno, notas, vínculos,
+  contadores e a avaliação nunca vão. O link só abre com status `publicado` e dentro da validade (`isDeliveryLive`);
+  o acompanhamento guarda só totais (sem IP nem identificador) e a capa só é pública enquanto a entrega está no ar.
+  Depoimento e uso de imagem têm autorizações separadas, desmarcadas, e nada é publicado sem revisão dos sócios.
 - LGPD: dados de leads/clientes só no painel; consentimento registrado com data e versão da política.
 - Medição de visitas (método em `src/server/metrics/collect.ts`): própria, **sem serviço de terceiros, sem cookie e
   sem gravar IP nem user-agent** — só o código do visitante do dia (HMAC com sal diário, apagado na virada) e totais

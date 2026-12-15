@@ -15,7 +15,7 @@
 import "server-only";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
-import { brandAssets, contracts, financeEntries, type Media } from "@/db/schema";
+import { brandAssets, contracts, deliveries, financeEntries, type Media } from "@/db/schema";
 import { canEverywhere, hasEnvironment, type Module, type PermissionSubject } from "@/lib/permissions";
 import { seesSomeEventInFull } from "@/server/agenda-related";
 import { agendaEventIdsUsingMedia } from "@/server/media";
@@ -24,15 +24,18 @@ type MediaUser = PermissionSubject & { id: number };
 
 /** Módulos internos do painel que usam este arquivo (contrato assinado, comprovante, material da marca). */
 async function ownerModules(mediaId: number): Promise<Module[]> {
-  const [contractRows, financeRows, brandRows] = await Promise.all([
+  const [contractRows, financeRows, brandRows, deliveryRows] = await Promise.all([
     db.select({ id: contracts.id }).from(contracts).where(eq(contracts.fileMediaId, mediaId)).limit(1),
     db.select({ id: financeEntries.id }).from(financeEntries).where(eq(financeEntries.receiptMediaId, mediaId)).limit(1),
     db.select({ id: brandAssets.id }).from(brandAssets).where(eq(brandAssets.mediaId, mediaId)).limit(1),
+    db.select({ id: deliveries.id }).from(deliveries).where(eq(deliveries.coverMediaId, mediaId)).limit(1),
   ]);
   const modules: Module[] = [];
   if (contractRows.length) modules.push("contratos");
   if (financeRows.length) modules.push("financeiro");
   if (brandRows.length) modules.push("marca");
+  // capa de entrega (fora do ar: rascunho, revogada, vencida) → quem vê Projetos
+  if (deliveryRows.length) modules.push("projetos");
   return modules;
 }
 

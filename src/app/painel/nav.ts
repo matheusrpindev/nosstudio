@@ -8,6 +8,7 @@ import {
   Clapperboard,
   FileSignature,
   FileText,
+  Gift,
   Inbox,
   LayoutDashboard,
   LifeBuoy,
@@ -20,7 +21,7 @@ import {
   Wallet,
   type LucideIcon,
 } from "lucide-react";
-import { canUsePanelModule, type Module, type PermissionSubject } from "@/lib/permissions";
+import { canEverywhere, canUsePanelModule, type Module, type PermissionSubject } from "@/lib/permissions";
 
 /** Contadores que o shell sabe mostrar ao lado de um item (calculados em `_shell/shell.tsx`). */
 export type NavBadgeKey = "newLeads";
@@ -40,6 +41,8 @@ export type NavItem = {
    * vale para qualquer conta do painel (Visão geral, Ajuda).
    */
   module?: Module;
+  /** A tela exige a permissão no módulo INTEIRO (`requirePermission`): não aparece para quem só vê "os seus projetos". */
+  wholeModule?: boolean;
 };
 
 export type NavGroup = { label: string; items: readonly NavItem[] };
@@ -54,6 +57,7 @@ export const PANEL_NAV: readonly NavGroup[] = [
       { href: "/painel/orcamentos", label: "Orçamentos", icon: FileText, module: "propostas" },
       { href: "/painel/agenda", label: "Agenda", icon: CalendarDays, module: "agenda" },
       { href: "/painel/projetos", label: "Projetos", icon: Clapperboard, module: "projetos" },
+      { href: "/painel/entregas", label: "Entregas", icon: Gift, module: "projetos", wholeModule: true },
       { href: "/painel/tarefas", label: "Tarefas", icon: ListChecks, module: "tarefas" },
     ],
   },
@@ -100,7 +104,7 @@ export const MOBILE_SHORTCUT_COUNT = 4;
  * permissão de novo (`requirePermission`).
  */
 export function visibleNavHrefs(subject: PermissionSubject): string[] {
-  return ALL_NAV_ITEMS.filter((item) => !item.module || canUsePanelModule(subject, item.module, "ver")).map((item) => item.href);
+  return ALL_NAV_ITEMS.filter((item) => !item.module || (item.wholeModule ? canEverywhere(subject, item.module, "ver") : canUsePanelModule(subject, item.module, "ver"))).map((item) => item.href);
 }
 
 /** Os grupos do menu só com os itens permitidos (grupo sem item some). */

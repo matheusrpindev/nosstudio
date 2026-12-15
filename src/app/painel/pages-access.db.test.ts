@@ -73,6 +73,7 @@ const ALLOWED: Record<string, readonly UserRole[]> = {
   "propostas:editar": OPERATION,
   "contratos:ver": OPERATION,
   "contratos:editar": OPERATION,
+  "projetos:ver": OPERATION,
   "projetos:editar": OPERATION,
   "conteudo:ver": OPERATION,
   "conteudo:editar": OPERATION,
@@ -147,6 +148,10 @@ const PAGES: Record<string, string> = {
   "projetos/[id]/page.tsx": "projeto:projetos:ver",
   "projetos/novo/page.tsx": "projetos:editar",
   "projetos/[id]/editar/page.tsx": "projetos:editar",
+
+  "entregas/page.tsx": "projetos:ver",
+  "entregas/[id]/page.tsx": "projetos:ver",
+  "entregas/novo/page.tsx": "projetos:editar",
 
   "tarefas/page.tsx": "escopo:tarefas:ver",
 

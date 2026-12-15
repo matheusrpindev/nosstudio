@@ -14,6 +14,7 @@ export const TABLE_LABELS: Record<string, string> = {
   clients: "Clientes",
   content_items: "Conteúdo: publicações",
   contracts: "Contratos",
+  deliveries: "Entregas (páginas de entrega ao cliente)",
   faqs: "Site: perguntas frequentes",
   finance_entries: "Financeiro: lançamentos",
   leads: "Leads",

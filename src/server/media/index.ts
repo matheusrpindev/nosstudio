@@ -14,6 +14,7 @@ import {
   banners,
   brandAssets,
   contracts,
+  deliveries,
   financeEntries,
   media,
   portfolioProjects,
@@ -232,7 +233,7 @@ export async function agendaEventIdsUsingMedia(id: number): Promise<number[]> {
  */
 export async function findMediaUsage(id: number): Promise<string[]> {
   const usage: string[] = [];
-  const [serviceRows, portfolioRows, bannerRows, testimonialRows, contractRows, financeRows, brandRows, contentRows, eventIds] = await Promise.all([
+  const [serviceRows, portfolioRows, bannerRows, testimonialRows, contractRows, financeRows, brandRows, contentRows, eventIds, deliveryRows] = await Promise.all([
     db.select({ title: services.title, cover: services.coverMediaId, gallery: services.gallery }).from(services),
     db
       .select({
@@ -253,6 +254,7 @@ export async function findMediaUsage(id: number): Promise<string[]> {
     db.select({ title: brandAssets.title }).from(brandAssets).where(eq(brandAssets.mediaId, id)),
     db.select().from(siteContent),
     agendaEventIdsUsingMedia(id),
+    db.select({ name: deliveries.name }).from(deliveries).where(eq(deliveries.coverMediaId, id)),
   ]);
   for (const row of serviceRows) if (row.cover === id || row.gallery.includes(id)) usage.push(`serviço "${row.title}"`);
   for (const row of portfolioRows) {
@@ -269,6 +271,7 @@ export async function findMediaUsage(id: number): Promise<string[]> {
   for (const row of contractRows) usage.push(`contrato "${row.title}"`);
   for (const row of financeRows) usage.push(`lançamento "${row.description}"`);
   for (const row of brandRows) usage.push(`material da marca "${row.title}"`);
+  for (const row of deliveryRows) usage.push(`entrega "${row.name}"`);
   // conteúdo do site, ordem da home e o rodapé interativo (fotos da câmera e trechos do celular): JSON em site_content
   for (const row of contentRows) {
     if (jsonReferencesMedia(row.value, id)) usage.push(row.key === FOOTER_EXPERIENCE_KEY ? "rodapé interativo do site" : `conteúdo do site (${row.key})`);

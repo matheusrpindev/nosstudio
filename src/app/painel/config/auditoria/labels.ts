@@ -46,6 +46,7 @@ export const ENTITY_LABELS: Record<string, string> = {
   content_item: "Conteúdo",
   contract: "Contrato",
   contract_template: "Modelo de contrato",
+  delivery: "Entrega",
   dados: "Dados",
   faq: "FAQ",
   finance: "Financeiro",

@@ -631,6 +631,56 @@ export const CONTRACT_STATUS_LABELS = labels(CONTRACT_STATUSES, {
   cancelado: "Cancelado",
 });
 
+// ----------------------------------------------------------------- entregas
+/** Modelos de entrega (estrutura inicial dos blocos; ver `src/lib/deliveries.ts`). */
+export const DELIVERY_TEMPLATES = ["video", "fotografia", "casamento", "evento", "storymaker", "identidade_visual", "design", "livre"] as const;
+export type DeliveryTemplate = (typeof DELIVERY_TEMPLATES)[number];
+export const DELIVERY_TEMPLATE_LABELS = labels(DELIVERY_TEMPLATES, {
+  video: "Vídeo",
+  fotografia: "Fotografia",
+  casamento: "Casamento",
+  evento: "Evento",
+  storymaker: "Storymaker",
+  identidade_visual: "Identidade visual",
+  design: "Design",
+  livre: "Modelo livre",
+});
+
+/** `expirado` não é gravado por ninguém: é o `publicado` cuja validade passou (ver `effectiveDeliveryStatus`). */
+export const DELIVERY_STATUSES = ["rascunho", "revisao", "aprovado", "publicado", "expirado", "revogado"] as const;
+export type DeliveryStatus = (typeof DELIVERY_STATUSES)[number];
+export const DELIVERY_STATUS_LABELS = labels(DELIVERY_STATUSES, {
+  rascunho: "Rascunho",
+  revisao: "Revisão interna",
+  aprovado: "Aprovado",
+  publicado: "Publicado",
+  expirado: "Expirado",
+  revogado: "Revogado",
+});
+
+/** Blocos de texto de uma entrega. */
+export const DELIVERY_BLOCK_KINDS = ["sobre", "bastidores", "orientacoes", "convite", "agradecimento", "livre"] as const;
+export type DeliveryBlockKind = (typeof DELIVERY_BLOCK_KINDS)[number];
+export const DELIVERY_BLOCK_KIND_LABELS = labels(DELIVERY_BLOCK_KINDS, {
+  sobre: "Sobre o trabalho",
+  bastidores: "Bastidores",
+  orientacoes: "Orientações",
+  convite: "Convite",
+  agradecimento: "Agradecimento",
+  livre: "Texto livre",
+});
+
+/** Materiais de uma entrega: o que o cliente abre, baixa ou copia. */
+export const DELIVERY_ITEM_KINDS = ["video", "baixar", "copiar", "pasta", "link"] as const;
+export type DeliveryItemKind = (typeof DELIVERY_ITEM_KINDS)[number];
+export const DELIVERY_ITEM_KIND_LABELS = labels(DELIVERY_ITEM_KINDS, {
+  video: "Assistir (link do vídeo)",
+  baixar: "Baixar (link do arquivo)",
+  copiar: "Copiar texto (legenda)",
+  pasta: "Abrir pasta (Drive)",
+  link: "Outro link",
+});
+
 // --------------------------------------------------------------- financeiro
 export const FINANCE_TYPES = ["receita", "despesa"] as const;
 export type FinanceType = (typeof FINANCE_TYPES)[number];

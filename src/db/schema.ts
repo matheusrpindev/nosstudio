@@ -35,6 +35,8 @@ import {
   CONTENT_STATUSES,
   CONTRACT_KINDS,
   CONTRACT_STATUSES,
+  DELIVERY_STATUSES,
+  DELIVERY_TEMPLATES,
   ENTRY_MODES,
   FINANCE_CATEGORIES,
   FINANCE_TYPES,
@@ -61,7 +63,7 @@ import {
   VISIT_DIMENSIONS,
   VISIT_SOURCES,
 } from "@/lib/domain";
-import type { AgendaReminderChannel } from "@/lib/domain";
+import type { AgendaReminderChannel, DeliveryBlockKind, DeliveryItemKind } from "@/lib/domain";
 import type { Recurrence } from "@/lib/agenda/recurrence";
 import type { MediaFraming } from "@/lib/media-framing";
 import type { PermissionOverrides } from "@/lib/permissions/matrix";
@@ -988,6 +990,56 @@ export const contracts = sqliteTable(
   (t) => [index("contracts_client_idx").on(t.clientId), index("contracts_template_idx").on(t.isTemplate)],
 );
 
+// ================================================================== ENTREGAS
+export type DeliveryBlock = { id: string; kind: DeliveryBlockKind; title: string; text: string };
+export type DeliveryItem = { id: string; kind: DeliveryItemKind; label: string; url: string; text: string };
+/** Cliques por material (`id` do item → total e último clique). Clique não confirma download concluído. */
+export type DeliveryClicks = Record<string, { count: number; lastAt: number }>;
+
+/**
+ * Entrega ("Feito por NÓS"): a página de apresentação de um trabalho para o cliente, aberta por link
+ * (`/entrega/<token>`) enquanto estiver publicada e dentro da validade. Regras puras em `src/lib/deliveries.ts`;
+ * o que vai para a página pública sai só de `toPublicDelivery`.
+ */
+export const deliveries = sqliteTable(
+  "deliveries",
+  {
+    id: id(),
+    /** Segredo do link público (aleatório, não adivinhável). */
+    token: text("token").notNull().unique(),
+    clientId: integer("client_id").references(() => clients.id, { onDelete: "set null" }),
+    projectId: integer("project_id").references(() => projects.id, { onDelete: "set null" }),
+    template: text("template", { enum: DELIVERY_TEMPLATES }).notNull().default("livre"),
+    status: text("status", { enum: DELIVERY_STATUSES }).notNull().default("rascunho"),
+    /** Nome interno (lista do painel). */
+    name: text("name").notNull(),
+    title: text("title").notNull().default(""),
+    greeting: text("greeting").notNull().default(""),
+    coverMediaId: integer("cover_media_id").references(() => media.id, { onDelete: "set null" }),
+    blocks: text("blocks", { mode: "json" }).$type<DeliveryBlock[]>().notNull().default([]),
+    items: text("items", { mode: "json" }).$type<DeliveryItem[]>().notNull().default([]),
+    signature: text("signature").notNull().default(""),
+    /** Último dia em que o link abre (YYYY-MM-DD). Nulo = sem validade. */
+    expiresAt: text("expires_at"),
+    /** Só no painel: nunca vai para a página pública. */
+    internalNotes: text("internal_notes").notNull().default(""),
+    publishedAt: integer("published_at", { mode: "timestamp_ms" }),
+    viewCount: integer("view_count").notNull().default(0),
+    lastViewedAt: integer("last_viewed_at", { mode: "timestamp_ms" }),
+    clicks: text("clicks", { mode: "json" }).$type<DeliveryClicks>().notNull().default({}),
+    // Depois da entrega: nota e depoimento opcional. As duas autorizações são separadas e nascem desmarcadas.
+    feedbackRating: integer("feedback_rating"),
+    feedbackText: text("feedback_text").notNull().default(""),
+    feedbackAllowTestimonial: bool("feedback_allow_testimonial", false),
+    feedbackAllowPortfolio: bool("feedback_allow_portfolio", false),
+    feedbackAt: integer("feedback_at", { mode: "timestamp_ms" }),
+    createdBy: integer("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("deliveries_client_idx").on(t.clientId), index("deliveries_project_idx").on(t.projectId), index("deliveries_status_idx").on(t.status)],
+);
+
 // ================================================================ FINANCEIRO
 /** Lançamentos. `paidAt` nulo = previsto; preenchido = realizado (recebido/pago). */
 export const financeEntries = sqliteTable(
@@ -1284,3 +1336,4 @@ export type FinanceEntry = typeof financeEntries.$inferSelect;
 export type ContentItem = typeof contentItems.$inferSelect;
 export type BrandAsset = typeof brandAssets.$inferSelect;
 export type AuditLogEntry = typeof auditLog.$inferSelect;
+export type Delivery = typeof deliveries.$inferSelect;

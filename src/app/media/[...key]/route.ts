@@ -2,7 +2,9 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { media } from "@/db/schema";
 import { getSessionUser } from "@/lib/auth";
+import { todayISO } from "@/lib/dates";
 import { canReadRestrictedMedia } from "@/server/access/media";
+import { isLiveDeliveryCover } from "@/server/deliveries/public";
 import { parseRange } from "@/server/media/range";
 import { isValidStorageKey, mainKeyOf, storage } from "@/server/media/storage";
 import { getBannerMediaIds, getPublishedMediaIds } from "@/server/site/queries";
@@ -36,7 +38,9 @@ export async function GET(request: Request, context: { params: Promise<{ key: st
 
   const isPrivate = row.visibility === "private";
   // "restrito" = só com sessão do painel e permissão: arquivos privados e imagens públicas fora de conteúdo publicado
-  const restricted = isPrivate || !((await getPublishedMediaIds()).includes(row.id) || (await getBannerMediaIds()).includes(row.id));
+  // (capa de entrega publicada e dentro da validade também é pública: quem tem o link da entrega vê a capa)
+  const restricted =
+    isPrivate || !((await getPublishedMediaIds()).includes(row.id) || (await getBannerMediaIds()).includes(row.id) || (await isLiveDeliveryCover(row.id, todayISO())));
   if (restricted) {
     const user = await getSessionUser();
     if (!user || user.mustChangePassword || !(await canReadRestrictedMedia(user, row))) return notFound();
