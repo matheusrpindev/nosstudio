@@ -561,7 +561,7 @@ export type SiteNavItem = { label: string; href: string };
 
 /**
  * Itens do menu principal (briefing v2, seção 03), já respeitando a visibilidade das páginas e a existência de
- * conteúdo: Planos só com planos/avulsos publicados; Portfólio só com projetos publicados; item com rótulo vazio
+ * conteúdo: Início, Serviços, Planos, Portfólio, Eventos, Sobre a NÓS e Contato, nesta ordem; Planos só com planos/avulsos publicados; Portfólio só com projetos publicados; item com rótulo vazio
  * some. A "Área do Cliente" não entra aqui (é um link à parte, para o login) — ver `SiteShell`.
  */
 export async function getSiteNav(): Promise<SiteNavItem[]> {
@@ -572,12 +572,13 @@ export async function getSiteNav(): Promise<SiteNavItem[]> {
   const { navigation: labels, visibility } = content;
   const items: SiteNavItem[] = [
     { label: labels.home, href: SITE_PATHS.home },
-    { label: labels.about, href: SITE_PATHS.about },
   ];
   if (serviceList.length > 0) items.push({ label: labels.services, href: SITE_PATHS.services });
   if (visibility.packages && pkgs.plans.length + pkgs.standalone.length > 0) items.push({ label: labels.plans, href: SITE_PATHS.plans });
   if (visibility.portfolio && portfolio.length > 0) items.push({ label: labels.portfolio, href: SITE_PATHS.portfolio });
   if (visibility.weddings) items.push({ label: labels.events, href: SITE_PATHS.events });
+  // "Sobre a NÓS" fica no fim, logo antes do Contato (pedido dos sócios, 15/12)
+  items.push({ label: labels.about, href: SITE_PATHS.about });
   items.push({ label: labels.contact, href: SITE_PATHS.contact });
   return items.filter((item) => item.label.trim() !== "");
 }
