@@ -55,6 +55,8 @@ import {
   PROPOSAL_MODALITIES,
   PROPOSAL_STATUSES,
   REMINDER_DELIVERY_STATUSES,
+  REVIEW_KINDS,
+  REVIEW_STATUSES,
   SERVICE_INTERESTS,
   TASK_PRIORITIES,
   TESTIMONIAL_KINDS,
@@ -594,6 +596,12 @@ export const projects = sqliteTable(
     backupStatus: text("backup_status", { enum: BACKUP_STATUSES }).notNull().default("pendente"),
     backupNote: text("backup_note").notNull().default(""),
     notes: text("notes").notNull().default(""),
+    /** Pasta externa (Drive) onde a equipe envia os BRUTOS. Só aparece a membros com "enviar". */
+    /** Orientações para quem está escalado (aparece na Área da Equipe; `notes` é só da administração). */
+    teamBrief: text("team_brief").notNull().default(""),
+    uploadUrl: text("upload_url").notNull().default(""),
+    /** O que o cliente vê deste projeto na Área do Cliente (tudo nasce desligado). */
+    clientShare: text("client_share", { mode: "json" }).$type<ClientShare>().notNull().default({ schedule: false, files: false, contracts: false, billing: false }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -997,6 +1005,7 @@ export const contracts = sqliteTable(
 export type DeliveryBlock = { id: string; kind: DeliveryBlockKind; title: string; text: string };
 export type DeliveryItem = { id: string; kind: DeliveryItemKind; label: string; url: string; text: string };
 /** Cliques por material (`id` do item → total e último clique). Clique não confirma download concluído. */
+export type ClientShare = { schedule: boolean; files: boolean; contracts: boolean; billing: boolean };
 export type DeliveryClicks = Record<string, { count: number; lastAt: number }>;
 
 /**
@@ -1041,6 +1050,126 @@ export const deliveries = sqliteTable(
     updatedAt: updatedAt(),
   },
   (t) => [index("deliveries_client_idx").on(t.clientId), index("deliveries_project_idx").on(t.projectId), index("deliveries_status_idx").on(t.status)],
+);
+
+// ============================================= APROVAÇÕES, ENVIOS E HORAS (Cliente / Equipe)
+/**
+ * Material enviado para aprovação do cliente (um vídeo, um lote de fotos, uma arte…). Cada troca de arquivo é
+ * uma VERSÃO nova (`review_versions`); o histórico nunca é apagado. Regras puras em `src/lib/reviews.ts`.
+ */
+export const reviewItems = sqliteTable(
+  "review_items",
+  {
+    id: id(),
+    projectId: integer("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    kind: text("kind", { enum: REVIEW_KINDS }).notNull().default("outro"),
+    createdBy: integer("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("review_items_project_idx").on(t.projectId)],
+);
+
+export const reviewVersions = sqliteTable(
+  "review_versions",
+  {
+    id: id(),
+    itemId: integer("item_id")
+      .notNull()
+      .references(() => reviewItems.id, { onDelete: "cascade" }),
+    /** 1, 2, 3… dentro do material. */
+    number: integer("number").notNull(),
+    /** Onde o cliente abre o material (Drive, YouTube, Vimeo…): o arquivo não fica no site. */
+    url: text("url").notNull(),
+    /** Recado da NÓS para o cliente sobre esta versão. */
+    note: text("note").notNull().default(""),
+    status: text("status", { enum: REVIEW_STATUSES }).notNull().default("aguardando"),
+    /** Quem liberou a versão para o cliente (nome guardado: a conta pode sair depois). */
+    releasedBy: integer("released_by").references(() => users.id, { onDelete: "set null" }),
+    releasedByName: text("released_by_name").notNull().default(""),
+    /** Quem aprovou ou pediu ajustes, e quando. */
+    decidedBy: integer("decided_by").references(() => users.id, { onDelete: "set null" }),
+    decidedByName: text("decided_by_name").notNull().default(""),
+    decidedAt: integer("decided_at", { mode: "timestamp_ms" }),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("review_versions_item_number_idx").on(t.itemId, t.number)],
+);
+
+export const reviewComments = sqliteTable(
+  "review_comments",
+  {
+    id: id(),
+    versionId: integer("version_id")
+      .notNull()
+      .references(() => reviewVersions.id, { onDelete: "cascade" }),
+    authorId: integer("author_id").references(() => users.id, { onDelete: "set null" }),
+    authorName: text("author_name").notNull(),
+    /** De que lado veio: o cliente ou a NÓS (equipe/painel). */
+    side: text("side", { enum: ["cliente", "nos"] }).notNull(),
+    /** Nota da equipe: NUNCA vai para a Área do Cliente. */
+    internal: bool("internal", false),
+    body: text("body").notNull(),
+    /** Momento do vídeo a que o comentário se refere, em segundos. */
+    videoSeconds: integer("video_seconds"),
+    createdAt: createdAt(),
+  },
+  (t) => [index("review_comments_version_idx").on(t.versionId)],
+);
+
+/** Envio de arquivos pela equipe: o link da pasta externa e a confirmação de "envio concluído". */
+export const projectUploads = sqliteTable(
+  "project_uploads",
+  {
+    id: id(),
+    projectId: integer("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    userId: integer("user_id").references(() => users.id, { onDelete: "set null" }),
+    userName: text("user_name").notNull(),
+    url: text("url").notNull(),
+    note: text("note").notNull().default(""),
+    createdAt: createdAt(),
+  },
+  (t) => [index("project_uploads_project_idx").on(t.projectId)],
+);
+
+/** Horas registradas por pessoa num projeto (base do resultado real por projeto). */
+export const timeEntries = sqliteTable(
+  "time_entries",
+  {
+    id: id(),
+    projectId: integer("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    date: text("date").notNull(),
+    minutes: integer("minutes").notNull(),
+    note: text("note").notNull().default(""),
+    createdAt: createdAt(),
+  },
+  (t) => [index("time_entries_project_idx").on(t.projectId), index("time_entries_user_idx").on(t.userId)],
+);
+
+/** Comentários internos de um projeto (equipe e painel). NUNCA aparecem na Área do Cliente. */
+export const projectComments = sqliteTable(
+  "project_comments",
+  {
+    id: id(),
+    projectId: integer("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    userId: integer("user_id").references(() => users.id, { onDelete: "set null" }),
+    userName: text("user_name").notNull(),
+    body: text("body").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index("project_comments_project_idx").on(t.projectId)],
 );
 
 // ================================================================ FINANCEIRO
@@ -1340,3 +1469,9 @@ export type ContentItem = typeof contentItems.$inferSelect;
 export type BrandAsset = typeof brandAssets.$inferSelect;
 export type AuditLogEntry = typeof auditLog.$inferSelect;
 export type Delivery = typeof deliveries.$inferSelect;
+export type ReviewItem = typeof reviewItems.$inferSelect;
+export type ReviewVersion = typeof reviewVersions.$inferSelect;
+export type ReviewComment = typeof reviewComments.$inferSelect;
+export type ProjectUpload = typeof projectUploads.$inferSelect;
+export type TimeEntry = typeof timeEntries.$inferSelect;
+export type ProjectComment = typeof projectComments.$inferSelect;

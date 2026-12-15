@@ -69,8 +69,8 @@ describe("acesso ao painel: integral × restrito", () => {
 });
 
 describe("destino depois do login", () => {
-  it("HOJE: só o painel existe — inteiro e restrito; Área da Equipe e Área do Cliente ainda não", () => {
-    expect(ENVIRONMENT_READY).toEqual({ painel: true, equipe: false, cliente: false });
+  it("HOJE: os três ambientes têm telas, e o painel restrito está aberto", () => {
+    expect(ENVIRONMENT_READY).toEqual({ painel: true, equipe: true, cliente: true });
     expect(RESTRICTED_PANEL_READY).toBe(true);
   });
 
@@ -80,40 +80,45 @@ describe("destino depois do login", () => {
     }
   });
 
-  it("HOJE: gestor e funcionário entram no painel RESTRITO (o funcionário, enquanto a Área da Equipe não abre)", () => {
-    for (const role of ["gestor", "funcionario"] as const) {
-      expect(panelAccess({ role }), role).toBe("restrito");
-      expect(landingFor({ role }), role).toEqual({ ok: true, environment: "painel", path: "/painel" });
-      expect(availableEnvironments({ role })).toEqual(["painel"]);
-    }
+  it("HOJE: o gestor entra no painel RESTRITO; o funcionário começa pela Área da Equipe e também tem o painel restrito", () => {
+    for (const role of ["gestor", "funcionario"] as const) expect(panelAccess({ role }), role).toBe("restrito");
+    expect(landingFor({ role: "gestor" })).toEqual({ ok: true, environment: "painel", path: "/painel" });
+    expect(landingFor({ role: "funcionario" })).toEqual({ ok: true, environment: "equipe", path: "/equipe" });
+    expect(availableEnvironments({ role: "funcionario" })).toEqual(["equipe", "painel"]);
   });
 
-  it("HOJE: freelancer e cliente não têm para onde ir — resposta clara, nunca o painel", () => {
+  it("HOJE: freelancer e cliente entram cada um no seu ambiente — nunca no painel", () => {
+    expect(landingFor({ role: "freelancer" })).toEqual({ ok: true, environment: "equipe", path: "/equipe" });
+    expect(landingFor({ role: "cliente" })).toEqual({ ok: true, environment: "cliente", path: "/cliente" });
+    for (const role of ["freelancer", "cliente"] as const) expect(canEnterNow({ role }, "painel")).toBe(false);
+  });
+
+  it("FREIO de um ambiente: com a Área da Equipe e a do Cliente fechadas, freelancer e cliente recebem a resposta clara (sem sessão) e o funcionário cai no painel", () => {
+    const closed: Readiness = { environments: { painel: true, equipe: false, cliente: false }, restrictedPanel: true };
     for (const role of ["freelancer", "cliente"] as const) {
-      const landing = landingFor({ role });
+      const landing = landingFor({ role }, closed);
       expect(landing.ok, role).toBe(false);
       if (!landing.ok) expect(landing.message).toMatch(/ainda não foi liberado/);
-      expect(availableEnvironments({ role })).toEqual([]);
-      expect(canEnterNow({ role }, "painel")).toBe(false);
+      expect(availableEnvironments({ role }, closed)).toEqual([]);
     }
-    const freelancer = landingFor({ role: "freelancer" });
+    const freelancer = landingFor({ role: "freelancer" }, closed);
     if (!freelancer.ok) expect(freelancer.message).toContain("Área da Equipe");
-    const cliente = landingFor({ role: "cliente" });
+    const cliente = landingFor({ role: "cliente" }, closed);
     if (!cliente.ok) expect(cliente.message).toContain("Área do Cliente");
+    expect(landingFor({ role: "funcionario" }, closed)).toEqual({ ok: true, environment: "painel", path: "/painel" });
   });
 
   it("HOJE: técnico com negação individual vira restrito e continua entrando (só perde o que foi negado)", () => {
     expect(landingFor({ role: "tecnico", permissions: deny("financeiro:ver") })).toEqual({ ok: true, environment: "painel", path: "/painel" });
   });
 
-  it("FREIO: com o painel restrito fechado, gestor, funcionário e técnico com negação voltam a ficar de fora", () => {
+  it("FREIO: com o painel restrito fechado, gestor e técnico com negação voltam a ficar de fora (o funcionário fica só com a Área da Equipe)", () => {
     const closed: Readiness = { environments: ENVIRONMENT_READY, restrictedPanel: false };
-    for (const role of ["gestor", "funcionario"] as const) {
-      const landing = landingFor({ role }, closed);
-      expect(landing.ok, role).toBe(false);
-      if (!landing.ok) expect(landing.message).toMatch(/ainda não foi liberado/);
-      expect(canEnterNow({ role }, "painel", closed)).toBe(false);
-    }
+    const gestor = landingFor({ role: "gestor" }, closed);
+    expect(gestor.ok).toBe(false);
+    if (!gestor.ok) expect(gestor.message).toMatch(/ainda não foi liberado/);
+    for (const role of ["gestor", "funcionario"] as const) expect(canEnterNow({ role }, "painel", closed)).toBe(false);
+    expect(availableEnvironments({ role: "funcionario" }, closed)).toEqual(["equipe"]);
     expect(landingFor({ role: "tecnico", permissions: deny("financeiro:ver") }, closed).ok).toBe(false);
     expect(landingFor({ role: "admin" }, closed).ok).toBe(true);
   });

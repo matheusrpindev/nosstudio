@@ -25,6 +25,8 @@ export type TeamProjectView = {
   deliveryDeadline: string | null;
   checklist: ChecklistItem[];
   referencesUrl: string;
+  /** Orientações escritas PARA a equipe (não são as notas internas da administração). */
+  teamBrief: string;
   /** A participação DA PRÓPRIA pessoa (papel e o que pode) — nunca a dos colegas. */
   membership: { role: string; canEdit: boolean; canDownload: boolean; canUpload: boolean };
 };
@@ -66,6 +68,7 @@ export function toTeamProjectView(project: Project, membership: TeamProjectView[
     deliveryDeadline: project.deliveryDeadline,
     checklist: project.checklist,
     referencesUrl: project.referencesUrl,
+    teamBrief: project.teamBrief,
     membership,
   };
 }

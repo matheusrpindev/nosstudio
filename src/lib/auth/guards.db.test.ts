@@ -44,6 +44,9 @@ import {
 const LOGIN = "REDIRECT:/login";
 const NO_ACCESS = "REDIRECT:/login?aviso=sem-acesso";
 const PANEL = "REDIRECT:/painel";
+// quem é de outro ambiente é mandado para o DELE (nunca entra, nunca vê erro)
+const TEAM = "REDIRECT:/equipe";
+const CLIENT = "REDIRECT:/cliente";
 const FORCE = "REDIRECT:/painel/conta/senha?obrigatoria=1";
 
 const accounts = {} as Record<UserRole, TestAccount>;
@@ -72,8 +75,8 @@ describe("guardas do painel, por perfil", () => {
       tecnico: "ok",
       gestor: NO_ACCESS,
       funcionario: NO_ACCESS,
-      freelancer: NO_ACCESS,
-      cliente: NO_ACCESS,
+      freelancer: TEAM,
+      cliente: CLIENT,
     });
   });
 
@@ -96,14 +99,14 @@ describe("guardas do painel, por perfil", () => {
       tecnico: PANEL,
       gestor: NO_ACCESS,
       funcionario: NO_ACCESS,
-      freelancer: NO_ACCESS,
-      cliente: NO_ACCESS,
+      freelancer: TEAM,
+      cliente: CLIENT,
     });
   });
 
   it("requirePanelUser / getPanelUser: qualquer perfil do painel; freelancer e cliente nunca", async () => {
     const expected = { admin: "ok", socio: "ok", tecnico: "ok", gestor: "ok", funcionario: "ok" };
-    expect(await byRole(() => requirePanelUser())).toEqual({ ...expected, freelancer: NO_ACCESS, cliente: NO_ACCESS });
+    expect(await byRole(() => requirePanelUser())).toEqual({ ...expected, freelancer: TEAM, cliente: CLIENT });
     expect(await byRole(() => getPanelUser())).toEqual({ ...expected, freelancer: "null", cliente: "null" });
   });
 
@@ -121,7 +124,7 @@ describe("guardas dos outros ambientes", () => {
       socio: PANEL,
       tecnico: PANEL,
       gestor: PANEL, // é do painel (restrito): volta para ele
-      cliente: NO_ACCESS,
+      cliente: CLIENT,
     });
   });
 
@@ -132,8 +135,8 @@ describe("guardas dos outros ambientes", () => {
       socio: PANEL,
       tecnico: PANEL,
       gestor: PANEL,
-      funcionario: PANEL, // enquanto a Área da Equipe não abre, o ambiente dele é o painel restrito
-      freelancer: NO_ACCESS,
+      funcionario: TEAM, // o primeiro ambiente dele é a Área da Equipe
+      freelancer: TEAM,
     });
   });
 
@@ -152,8 +155,8 @@ describe("requirePermission (módulo × ação, no servidor)", () => {
       tecnico: "ok",
       gestor: NO_ACCESS,
       funcionario: NO_ACCESS,
-      freelancer: NO_ACCESS,
-      cliente: NO_ACCESS,
+      freelancer: TEAM,
+      cliente: CLIENT,
     });
   });
 
@@ -164,8 +167,8 @@ describe("requirePermission (módulo × ação, no servidor)", () => {
       tecnico: "ok",
       gestor: "ok",
       funcionario: NO_ACCESS,
-      freelancer: NO_ACCESS,
-      cliente: NO_ACCESS,
+      freelancer: TEAM,
+      cliente: CLIENT,
     });
   });
 
@@ -189,8 +192,8 @@ describe("requirePermission (módulo × ação, no servidor)", () => {
         tecnico: PANEL,
         gestor: NO_ACCESS,
         funcionario: NO_ACCESS,
-        freelancer: NO_ACCESS,
-        cliente: NO_ACCESS,
+        freelancer: TEAM,
+        cliente: CLIENT,
       });
     }
   });
@@ -275,9 +278,9 @@ describe("sessão inválida, conta desativada, troca de senha obrigatória", () 
   it("troca obrigatória não vira atalho: freelancer com a marca continua fora do painel", async () => {
     const account = await makeAccount("freelancer", { mustChangePassword: true });
     browser.token = account.token;
-    expect(await outcome(() => requireUser({ allowPasswordChange: true }))).toBe(NO_ACCESS);
-    expect(await outcome(() => requireUser())).toBe(NO_ACCESS);
-    expect(await outcome(() => requirePanelUser({ allowPasswordChange: true }))).toBe(NO_ACCESS);
+    expect(await outcome(() => requireUser({ allowPasswordChange: true }))).toBe(TEAM);
+    expect(await outcome(() => requireUser())).toBe(TEAM);
+    expect(await outcome(() => requirePanelUser({ allowPasswordChange: true }))).toBe(TEAM);
   });
 });
 
@@ -308,8 +311,8 @@ describe("ajustes individuais nos guardas", () => {
     expect(await outcome(() => requirePermission("leads", "editar"))).toBe(NO_ACCESS);
     // …e mudar o perfil também
     await db.update(users).set({ role: "cliente", permissions: { grant: [], deny: [] } }).where(eq(users.id, account.id));
-    expect(await outcome(() => requirePermission("leads", "ver"))).toBe(NO_ACCESS);
-    expect(await outcome(() => requirePanelUser())).toBe(NO_ACCESS);
+    expect(await outcome(() => requirePermission("leads", "ver"))).toBe(CLIENT);
+    expect(await outcome(() => requirePanelUser())).toBe(CLIENT);
   });
 
   it("JSON de permissões corrompido no banco: vira 'sem ajustes' (nunca erro, nunca permissão a mais)", async () => {

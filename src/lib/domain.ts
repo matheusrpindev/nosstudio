@@ -500,9 +500,39 @@ export const AGENDA_WORKDAY = { start: "08:00", end: "20:00" } as const;
  * Tipos de notificação interna (central de notificações — briefing v2, seção 30). Por enquanto só a agenda
  * envia; cada módulo que passar a notificar acrescenta o seu tipo aqui.
  */
-export const NOTIFICATION_TYPES = ["agenda_lembrete"] as const;
+export const NOTIFICATION_TYPES = ["agenda_lembrete", "aprovacao", "envio_equipe"] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
-export const NOTIFICATION_TYPE_LABELS = labels(NOTIFICATION_TYPES, { agenda_lembrete: "Lembrete da agenda" });
+export const NOTIFICATION_TYPE_LABELS = labels(NOTIFICATION_TYPES, {
+  agenda_lembrete: "Lembrete da agenda",
+  aprovacao: "Aprovação do cliente",
+  envio_equipe: "Envio da equipe",
+});
+
+// ---------------------------------------------------------------- aprovação por versão (Área do Cliente)
+/** Tipo do material enviado para aprovação. */
+export const REVIEW_KINDS = ["video", "foto", "arte", "texto", "outro"] as const;
+export type ReviewKind = (typeof REVIEW_KINDS)[number];
+export const REVIEW_KIND_LABELS = labels(REVIEW_KINDS, { video: "Vídeo", foto: "Fotos", arte: "Arte", texto: "Texto", outro: "Outro" });
+
+/** Situação de UMA versão: aguardando o cliente, com ajustes pedidos, aprovada, ou substituída por outra mais nova. */
+export const REVIEW_STATUSES = ["aguardando", "ajustes", "aprovado", "substituida"] as const;
+export type ReviewStatus = (typeof REVIEW_STATUSES)[number];
+export const REVIEW_STATUS_LABELS = labels(REVIEW_STATUSES, {
+  aguardando: "Aguardando aprovação",
+  ajustes: "Ajustes pedidos",
+  aprovado: "Aprovado",
+  substituida: "Substituída",
+});
+
+/** O que a NÓS libera, projeto a projeto, para o cliente ver na Área do Cliente. Tudo nasce desligado. */
+export const CLIENT_SHARE_KEYS = ["schedule", "files", "contracts", "billing"] as const;
+export type ClientShareKey = (typeof CLIENT_SHARE_KEYS)[number];
+export const CLIENT_SHARE_LABELS: Record<ClientShareKey, string> = {
+  schedule: "Cronograma (datas do projeto)",
+  files: "Arquivos finais e galeria (links)",
+  contracts: "Contratos enviados ou assinados",
+  billing: "Cobranças (valores e vencimentos)",
+};
 
 /** Como terminou a entrega de um lembrete (a linha existe para o mesmo lembrete nunca sair duas vezes). */
 export const REMINDER_DELIVERY_STATUSES = ["enviado", "falhou", "sem_smtp"] as const;

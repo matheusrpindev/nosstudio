@@ -295,7 +295,7 @@ describe("o que um perfil externo consegue LER de um projeto", () => {
   it("equipe: só os campos permitidos, do próprio projeto, com a própria participação", async () => {
     const view = await getTeamProjectView(who.freeA, PA1);
     expect(Object.keys(view ?? {}).sort()).toEqual(
-      ["checklist", "deliveryDeadline", "eventDate", "id", "location", "membership", "referencesUrl", "serviceType", "shootDeadline", "stage", "title"].sort(),
+      ["checklist", "deliveryDeadline", "eventDate", "id", "location", "membership", "referencesUrl", "serviceType", "shootDeadline", "stage", "teamBrief", "title"].sort(),
     );
     expect(view?.membership).toEqual({ role: "Fotógrafo", canEdit: false, canDownload: false, canUpload: true });
     expect(await getTeamProjectView(who.freeA, PB1)).toBeNull();
@@ -373,9 +373,10 @@ describe("guardas com projeto (página/ação de detalhe)", () => {
     expect(await outcome(() => requireProjectAccess("cliente", PB1))).toBe("NOT_FOUND");
     expect(await outcome(() => requireProjectAccess("cliente", PA1, "baixar"))).toBe("NOT_FOUND");
     // o ambiente errado nem chega a olhar o projeto
-    expect(await outcome(() => requireProjectAccess("equipe", PA1))).toBe(NO_ACCESS);
+    // (a pessoa é devolvida ao ambiente DELA)
+    expect(await outcome(() => requireProjectAccess("equipe", PA1))).toBe("REDIRECT:/cliente");
     browser.token = who.freeA.token;
-    expect(await outcome(() => requireProjectAccess("cliente", PA1))).toBe(NO_ACCESS);
+    expect(await outcome(() => requireProjectAccess("cliente", PA1))).toBe("REDIRECT:/equipe");
   });
 
   it("painel: requireProjectPermission junta a matriz com a participação no projeto", async () => {
@@ -385,7 +386,7 @@ describe("guardas com projeto (página/ação de detalhe)", () => {
     expect(await outcome(() => requireProjectPermission("tarefas", "excluir", PA1))).toBe(NO_ACCESS);
     expect(await outcome(() => requireProjectPermission("financeiro", "ver", PA1))).toBe(NO_ACCESS);
     browser.token = who.freeA.token;
-    expect(await outcome(() => requireProjectPermission("tarefas", "ver", PA1))).toBe(NO_ACCESS); // freelancer não entra no painel
+    expect(await outcome(() => requireProjectPermission("tarefas", "ver", PA1))).toBe("REDIRECT:/equipe"); // freelancer não entra no painel
     browser.token = who.gestor.token;
     expect(((await requireProjectPermission("tarefas", "editar", PB1)) as { id: number }).id).toBe(who.gestor.id);
     browser.token = null;

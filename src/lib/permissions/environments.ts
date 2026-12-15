@@ -16,7 +16,7 @@ export const ENVIRONMENT_LABELS: Record<Environment, string> = {
   cliente: "Área do Cliente",
 };
 
-/** Raiz de cada ambiente. `/equipe` e `/cliente` ainda não têm telas (ver ENVIRONMENT_READY). */
+/** Raiz de cada ambiente. */
 export const ENVIRONMENT_PATHS: Record<Environment, string> = {
   painel: "/painel",
   equipe: "/equipe",
@@ -38,14 +38,14 @@ export const ROLE_ENVIRONMENTS: Record<UserRole, readonly Environment[]> = {
 };
 
 /**
- * Ambientes que já têm telas. Enquanto um ambiente não estiver pronto, quem só tem ele não consegue entrar:
- * o login responde com uma mensagem clara e NÃO abre sessão (ver `landingFor` em ./landing.ts).
- * Ao publicar `/equipe` ou `/cliente`, troque para `true` aqui — é a única chave.
+ * Ambientes que já têm telas (os três). Com um ambiente em `false`, quem só tem ele não consegue entrar:
+ * o login responde com uma mensagem clara e NÃO abre sessão (ver `landingFor` em ./landing.ts) — é o freio de
+ * emergência de cada ambiente.
  */
 export const ENVIRONMENT_READY: Record<Environment, boolean> = {
   painel: true,
-  equipe: false,
-  cliente: false,
+  equipe: true,
+  cliente: true,
 };
 
 /**

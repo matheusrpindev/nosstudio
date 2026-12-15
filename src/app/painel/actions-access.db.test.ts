@@ -77,10 +77,14 @@ afterAll(removeAccounts);
  */
 const call = (action: Action) => outcome(() => action.run(initialActionState, new FormData()));
 
+/** Freelancer e cliente não entram no painel: o guarda devolve cada um ao próprio ambiente. Os demais barrados, ao aviso do login. */
+const EXTERNAL_HOME: Partial<Record<UserRole, string>> = { freelancer: "REDIRECT:/equipe", cliente: "REDIRECT:/cliente" };
+const deniedOutcome = (role: UserRole) => EXTERNAL_HOME[role] ?? NO_ACCESS;
+
 async function deniedFor(role: UserRole, list: Action[]): Promise<string[]> {
   browser.token = accounts[role].token;
   const passed: string[] = [];
-  for (const action of list) if ((await call(action)) !== NO_ACCESS) passed.push(action.key);
+  for (const action of list) if ((await call(action)) !== deniedOutcome(role)) passed.push(action.key);
   browser.token = null;
   return passed;
 }
@@ -240,7 +244,7 @@ describe("as mesmas regras, com dados de verdade", () => {
 
     for (const role of ["gestor", "funcionario", "freelancer", "cliente"] as const) {
       browser.token = accounts[role].token;
-      expect(await remove(), role).toBe(NO_ACCESS);
+      expect(await remove(), role).toBe(deniedOutcome(role));
       expect(await exists(), role).toBe(true);
     }
     browser.token = accounts.tecnico.token;

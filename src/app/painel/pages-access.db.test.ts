@@ -240,8 +240,12 @@ async function visit(key: string, props = propsFor(key)): Promise<string> {
   }
 }
 
-/** O que cada perfil BARRADO recebe: quem tem acesso integral volta ao início do painel; os demais, ao aviso do login. */
-const deniedOutcome = (role: UserRole) => ((INTEGRAL as readonly UserRole[]).includes(role) ? PANEL : NO_ACCESS);
+/**
+ * O que cada perfil BARRADO recebe: quem tem acesso integral volta ao início do painel; quem é de outro ambiente
+ * (freelancer, cliente) é devolvido ao DELE; os demais, ao aviso do login.
+ */
+const EXTERNAL_HOME: Partial<Record<UserRole, string>> = { freelancer: "REDIRECT:/equipe", cliente: "REDIRECT:/cliente" };
+const deniedOutcome = (role: UserRole) => EXTERNAL_HOME[role] ?? ((INTEGRAL as readonly UserRole[]).includes(role) ? PANEL : NO_ACCESS);
 
 beforeAll(async () => {
   for (const file of pageFiles().filter((item) => !isAgenda(item))) {

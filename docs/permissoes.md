@@ -3,8 +3,8 @@
 Fundação pedida pelo briefing v2 (seções 01, 12, 17–19, 27, 28 e 32): quatro ambientes sobre a mesma base,
 seis perfis (mais o acesso técnico), permissões por módulo e por projeto, tudo validado no servidor e com
 isolamento testado. Este documento descreve **o que está valendo**: a camada de dados e lógica (fundação) e a
-camada de telas do painel (aplicada — seção 7.2). Ficam para as próximas etapas a Área da Equipe e a Área do
-Cliente (seção 7.3) e as pendências da seção 10.
+camada de telas do painel (seção 7.2) e a **Área da Equipe e a Área do Cliente** (seção 7.3), já no ar. Ficam para
+as próximas etapas as pendências da seção 10.
 
 ## 1. Onde fica cada coisa
 
@@ -37,7 +37,7 @@ servidor. Quem manda é sempre o servidor.
 | `socio` Sócio(a) | Painel | acesso total, incluindo o societário |
 | `gestor` Gestor(a) de projetos | Painel (restrito) | operação, sem financeiro/site/configurações |
 | `tecnico` Acesso técnico | Painel | suporte do desenvolvedor, como já era |
-| `funcionario` Funcionário(a) | Área da Equipe **e** Painel (restrito) | hoje entra no painel e vê só os projetos em que é membro (e as tarefas deles); quando a Área da Equipe abrir, começa por ela |
+| `funcionario` Funcionário(a) | Área da Equipe **e** Painel (restrito) | começa pela Área da Equipe (Meu trabalho); no painel vê só os projetos em que é membro (e as tarefas deles) |
 | `freelancer` Freelancer | Área da Equipe | só projetos em que foi escalado |
 | `cliente` Cliente | Área do Cliente | só projetos dos clientes vinculados |
 
@@ -51,22 +51,25 @@ e `socio`.
   (`RESTRICTED_PANEL_READY = true`). O menu, a visão geral e cada página mostram só o que a matriz permite; uma
   URL de módulo negado leva a `/login?aviso=sem-acesso`, que mostra "Sua conta não tem acesso a essa página" com o
   botão de volta ao início do painel (a sessão continua).
-- **Freelancer e cliente**: `/equipe` e `/cliente` ainda não existem. O **login** confere a senha e responde, na
-  própria tela, _"Sua conta (…) está ativa, mas o acesso a (Área da Equipe / Área do Cliente) ainda não foi
-  liberado…"_ — **sem abrir sessão** (auditoria: `login_sem_ambiente`). Com a senha errada a resposta é a genérica
-  de sempre. Se, por qualquer caminho, existir uma sessão de um desses perfis, **todo guarda do painel a recusa**
-  a cada requisição (páginas e actions: `/login?aviso=sem-acesso`; rotas de API: 401/403/404).
-- **Única exceção de sessão sem ambiente**: conta de freelancer/cliente ainda com a **senha provisória**. O login
-  abre a sessão só para a troca na tela neutra `/conta/senha`; trocada a senha, a sessão é encerrada e a pessoa
-  volta ao login com o aviso `senha-criada`. Durante esse intervalo nenhum guarda de ambiente a deixa passar
+- **Freelancer e funcionário**: entram na **Área da Equipe** (`/equipe`), que começa por "Meu trabalho". Quem
+  tenta uma URL do painel sem poder é devolvido ao ambiente dele (o funcionário também tem o painel restrito).
+- **Cliente**: entra na **Área do Cliente** (`/cliente`), que abre em "Pendências e próximas entregas".
+- Quem já tem sessão e pede uma rota de **outro** ambiente é mandado para o SEU (nunca vê o conteúdo alheio nem um
+  erro 500): o painel manda freelancer/cliente para `/equipe`/`/cliente`, e as áreas mandam a conta do painel de
+  volta ao painel (`requireEnvironment`). Rotas de API respondem 401/403/404.
+- **Senha provisória**: o login abre a sessão só para a troca na tela neutra `/conta/senha`; trocada a senha, a
+  pessoa segue para o ambiente dela. Nenhum guarda de ambiente a deixa passar antes da troca
   (`login-landing.db.test.ts`).
+- **Freio de emergência**: se um ambiente for fechado de novo (`ENVIRONMENT_READY.<amb> = false`), o login de quem
+  só tem aquele ambiente volta a responder _"…o acesso a (ambiente) ainda não foi liberado…"_ **sem abrir sessão**
+  (auditoria: `login_sem_ambiente`).
 
 Chaves para abrir os ambientes (em `src/lib/permissions/environments.ts`):
 
 | Chave | Hoje | Trocar para `true` quando… |
 | --- | --- | --- |
-| `ENVIRONMENT_READY.equipe` | `false` | `/equipe` existir (páginas com `requireTeamUser()` + escopo por projeto) |
-| `ENVIRONMENT_READY.cliente` | `false` | `/cliente` existir (páginas com `requireClientUser()` + escopo por cliente) |
+| `ENVIRONMENT_READY.equipe` | **`true`** | (aplicado) `/equipe` no ar: `requireTeamUser()` + escopo por projeto. Voltar a `false` fecha o login de quem só tem a Área da Equipe |
+| `ENVIRONMENT_READY.cliente` | **`true`** | (aplicado) `/cliente` no ar: `requireClientUser()` + escopo por cliente. Voltar a `false` fecha o login de quem só tem a Área do Cliente |
 | `RESTRICTED_PANEL_READY` | **`true`** | (aplicado) — voltar para `false` é o freio de emergência: fecha o LOGIN de gestor, funcionário e técnico com negações. Sessões já abertas continuam valendo até expirar ou a conta ser desativada |
 
 ## 3. Guardas — quem passa em cada um
@@ -79,8 +82,8 @@ Chaves para abrir os ambientes (em `src/lib/permissions/environments.ts`):
 | `requireScopedPermission(mod, ação)` (`@/server/access`) | idem, **ou** quem tem a permissão "nos projetos em que está" — só nos módulos de `PROJECT_SCOPED_PANEL_MODULES`. Devolve `{ user, scope }` | listas e actions de projetos e tarefas: a lista usa `inScope(coluna, scope)`; a action confere `scopeAllows(scope, projectId do banco)` |
 | `requireProjectPermission(mod, ação, projectId)` (`@/server/access`) | idem, **ou** membro do projeto quando o alcance do perfil é "projetos" | página de detalhe de um registro de projeto (`/painel/projetos/[id]`) |
 | `requirePanelUser()` | qualquer perfil do painel | páginas comuns: Minha conta, Ajuda, casca do painel |
-| `requireTeamUser()` / `requireClientUser()` / `requireEnvironment(env)` | perfis daquele ambiente | áreas futuras |
-| `requireProjectAccess("equipe" \| "cliente", projectId, ação)` | membro do projeto / conta vinculada ao cliente do projeto; senão **404** | páginas de detalhe das áreas futuras |
+| `requireTeamUser()` / `requireClientUser()` / `requireEnvironment(env)` | perfis daquele ambiente | páginas e actions de `/equipe` e `/cliente` |
+| `requireProjectAccess("equipe" \| "cliente", projectId, ação)` | membro do projeto / conta vinculada ao cliente do projeto; senão **404** | detalhe de um projeto nas áreas (`/equipe/projetos/[id]`, `/cliente/projetos/[id]`, aprovações) |
 | `requireSessionUser()` | qualquer conta com sessão | só o que é da própria conta (trocar senha — inclusive `/conta/senha` —, encerrar sessões) |
 | `authorizePermission(mod, ação)` | como `requirePermission`, respondendo **JSON 401/403** | Route Handlers |
 | `authorize(request, ação)` (`painel/api/media/guard.ts`) | `arquivos:<ação>` + mesma origem | API de upload |
@@ -372,15 +375,46 @@ Ajustes de interface aplicados (não são barreira de segurança — o servidor 
   integral (`seesInternalNotes`); o gestor não as vê nem as altera ao salvar o cadastro.
 - `getUserOptions()` ("responsável") lista só perfis do painel — contas de freelancer e de cliente não aparecem.
 
-### 7.3 Áreas futuras
+### 7.3 Área da Equipe e Área do Cliente (seções 18 e 27)
 
-- `/equipe/**`: `requireTeamUser()`; detalhe de projeto com `requireProjectAccess("equipe", id, ação)`; leitura
-  por `getTeamProjectView` / `listTeamProjectViews`.
-- `/cliente/**`: `requireClientUser()`; `requireProjectAccess("cliente", id)`; leitura por
-  `getClientProjectView` / `listClientProjectViews`.
-- O `proxy.ts` já cobre `/equipe/:path*` e `/cliente/:path*` (sem cookie → login; API → 401 JSON).
-- `X-Robots-Tag: noindex, nofollow` já vale para `/equipe/**`, `/cliente/**`, `/convite` e `/conta/**`
-  (`next.config.ts`), e o `robots.txt` os desautoriza.
+Ambas usam a casca compartilhada `src/components/area/shell.tsx` (uma coluna, pensada para o celular; `ThemePicker`,
+troca de senha em `/conta/senha`, "Sair"; o funcionário tem o atalho "Painel"). Cada página exporta `instant = false`
+e começa pelo guarda do ambiente. O `proxy.ts` cobre `/equipe/:path*` e `/cliente/:path*` (sem cookie → login; API →
+401 JSON); `X-Robots-Tag: noindex, nofollow` e o `robots.txt` já valiam para as duas, para `/convite` e `/conta/**`.
+
+**Área da Equipe** (`/equipe`, `requireTeamUser()`):
+
+| Rota | Guarda | O que faz |
+| --- | --- | --- |
+| `/equipe` (Meu trabalho) | `requireTeamUser()` | tarefas da pessoa por prazo (`listMyTasks`) + projetos em que está (`listTeamProjectViews`) |
+| `/equipe/projetos/[id]` | `requireProjectAccess("equipe", id)` | orientações, lista de captação, tarefas, "Enviar arquivos", horas, comentários internos, aprovações do cliente, etapa |
+| actions (`src/app/equipe/actions.ts`) | `requireTeamUser()` → `requireProjectAccess("equipe", projeto do banco, ação)` | concluir tarefa; "Envio concluído" (`enviar`); horas; comentário interno; etapa (`editar`, só entre as etapas de produção); nota interna numa versão |
+
+Leitura por `getTeamProjectView`/`getTeamProjectDetail` (sem orçamento, margens ou notas da administração); a pasta de
+envio só vai para quem tem `enviar`; o nome das pessoas do cliente não chega à equipe escalada.
+
+**Área do Cliente** (`/cliente`, `requireClientUser()`):
+
+| Rota | Guarda | O que faz |
+| --- | --- | --- |
+| `/cliente` (Pendências) | `requireClientUser()` | materiais aguardando aprovação + próximas entregas + projetos (`getClientHome`) |
+| `/cliente/projetos/[id]` | `requireProjectAccess("cliente", id)` | cronograma, aprovações, entregas/arquivos, contratos e cobranças — **só o que o projeto liberar** (`getClientProjectDetail`) |
+| `/cliente/aprovacoes/[id]` | `requireClientUser()` + `requireProjectAccess("cliente", projeto do banco)` | ver a versão, comentar (com tempo do vídeo), aprovar ou pedir ajustes com confirmação do responsável |
+| actions (`src/app/cliente/actions.ts`) | `requireClientUser()` → `requireProjectAccess("cliente", projeto do banco)` | comentar; decidir (aprovar/ajustes) só na versão atual |
+
+**Aprovação por versão** (`src/lib/reviews.ts` + `src/server/reviews/`): cada material tem versões; trocar o material
+fecha a versão aberta (`substituida`) e abre outra. `toClientReview` é a **única** porta de saída para o cliente —
+derruba comentário interno e troca o autor do lado NÓS pelo nome da marca. A decisão guarda quem/quando e avisa no
+painel (sino: responsável, quem liberou, administradores); o cliente só decide a versão mais nova, uma vez.
+
+**O que cada projeto libera** (`projects.clientShare`, tudo nasce desligado; editor em `ProjectAreaSettings`, só quem
+edita o módulo inteiro): `schedule` (datas), `files` (galeria/arquivos finais), `contracts` (só enviados/assinados),
+`billing` (só receitas — despesas e custos nunca). Aprovações e entregas publicadas aparecem sempre que existem.
+Orientações da equipe e pasta de envio ficam em `projects.teamBrief` e `projects.uploadUrl`.
+
+No **painel**, a página do projeto ganhou os blocos "Aprovações do cliente" (`#aprovacoes`), "Envios da equipe"
+(`#envios`), "Comentários internos", "Horas registradas" (só visão integral) e "Equipe e cliente" (as liberações);
+actions em `src/app/painel/projetos/area-actions.ts` (escopo por projeto, como as demais do módulo).
 
 ## 8. Testes de isolamento
 
@@ -399,6 +433,7 @@ Ajustes de interface aplicados (não são barreira de segurança — o servidor 
 | `src/app/painel/pages-access.db.test.ts` | **todas as páginas do painel × perfis**: tabela página → guarda (renderiza, redireciona ou 404), sem sessão, senha provisória; proposta: gestor não recebe o financeiro |
 | `src/app/painel/funcionario-scope.db.test.ts` | funcionário × projeto alheio/inexistente/só-ver/tarefa sem projeto: páginas, listas, visão geral e todas as actions de projeto e tarefa; equipe do projeto; revogação na requisição seguinte |
 | `src/server/config/permissions.db.test.ts` | último admin/sócio; `setUserPermissions` |
+| `src/app/areas.db.test.ts` | **isolamento das áreas**: cliente A × B; freelancer do projeto A × B; nada interno (notas, custos, nome da NÓS, nota interna da versão) sai para o cliente; fluxo de aprovação (comentar, pedir ajustes com confirmação, trocar versão, só a atual decide); "Envio concluído" abre a tarefa de conferência e avisa |
 | `src/proxy.test.ts` | matcher dos três ambientes |
 
 Apoio: `src/test/accounts.ts` (`makeAccount(perfil)` cria conta + sessão no banco de teste).
@@ -420,12 +455,13 @@ migration. `npm run db:seed -- --dev --demo` cria uma conta de exemplo por perfi
     do projeto" e os anexos em `/media`.
   - `conteudo` e `marca`: `content_items` e `brand_assets` **não têm coluna de projeto** — não há como filtrar.
     Precisa de migration (`project_id`) e de decisão dos sócios sobre o vínculo.
-  - `arquivos`: `POST /painel/api/media` exige `arquivos:editar` no módulo inteiro; o envio por projeto
-    (`can_upload`) fica para a Área da Equipe.
+  - `arquivos`: `POST /painel/api/media` exige `arquivos:editar` no módulo inteiro. Na Área da Equipe, o envio por
+    projeto (`can_upload`) é por **link** de pasta ("Envio concluído"), não por upload direto de arquivo.
 - **Opções de outros módulos em formulários**: quem edita projetos/tarefas/propostas vê a lista de clientes nos
   campos de seleção mesmo com um ajuste individual negando `clientes:ver` (os perfis padrão não têm esse caso; o
   funcionário não recebe essas listas).
 - **Freio `RESTRICTED_PANEL_READY = false`** fecha o login dos perfis restritos, mas não derruba sessões já
   abertas (desative a conta ou mude o perfil para encerrá-las).
 - **Autenticação em dois fatores**: fora desta etapa.
-- **Área da Equipe e Área do Cliente**: seção 7.3.
+- **Galerias de entrega com arquivos no R2** e **central de arquivos**: a Área do Cliente mostra os links liberados
+  (galeria, arquivos finais, entregas publicadas); a seleção de fotos dentro do próprio site é etapa futura.

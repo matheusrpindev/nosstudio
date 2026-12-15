@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import { ExternalLink, LogOut } from "lucide-react";
+import { ClipboardList, ExternalLink, LogOut } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Logo } from "@/components/brand/logo";
@@ -12,6 +12,7 @@ import { db } from "@/db";
 import { users } from "@/db/schema";
 import { canUsePanelModule, requirePanelUser, type CurrentUser } from "@/lib/auth";
 import { logoutAction } from "@/lib/auth/actions";
+import { hasEnvironment } from "@/lib/permissions";
 import { countNewLeads } from "@/server/leads/admin";
 import { visibleNavHrefs, type NavBadges } from "../nav";
 import { getNotificationSummary } from "../notificacoes/summary";
@@ -88,6 +89,17 @@ function AccountBlock({ user }: { user: CurrentUser }) {
           <span className="text-lavanda block text-xs font-medium">Minha conta</span>
         </span>
       </Link>
+      {/* quem também trabalha escalado em projetos (funcionário) alterna para a Área da Equipe por aqui */}
+      {hasEnvironment(user.role, "equipe") ? (
+        <Link
+          href="/equipe"
+          data-fechar-menu
+          className="mt-1 flex min-h-11 items-center justify-center gap-2 rounded-campo border border-white/20 px-2 text-[0.8125rem] font-semibold text-white hover:bg-white/10 focus-visible:outline-white lg:min-h-10"
+        >
+          <ClipboardList aria-hidden="true" className="size-4" />
+          Área da Equipe · Meu trabalho
+        </Link>
+      ) : null}
       <div className="mt-1 grid grid-cols-2 gap-1">
         <a
           href="/"

@@ -121,7 +121,7 @@ Mover à mão continua valendo a qualquer momento: na aba **Funil** de Clientes,
 
 #### Acessos do cliente
 
-Na aba **Resumo** da ficha, o bloco **Acessos do cliente** lista as pessoas daquele cliente que têm conta para acompanhar os projetos na **Área do Cliente** (que ainda vai abrir). Só administradores e sócios veem esse bloco.
+Na aba **Resumo** da ficha, o bloco **Acessos do cliente** lista as pessoas daquele cliente que têm conta para acompanhar os projetos na **Área do Cliente**. Só administradores e sócios veem esse bloco. O que cada projeto mostra para o cliente você decide **dentro do projeto** (bloco **Equipe e cliente**).
 
 - **Convidar**: informe o e-mail (e o nome) da pessoa. Ela recebe o link para criar a senha e a conta já nasce ligada a esta ficha. Como nos outros convites, **copie o link** se o e-mail não estiver configurado.
 - Nos convites pendentes, o aviãozinho **convida de novo** (link novo) e o **X** revoga.
@@ -518,10 +518,26 @@ No projeto, o bloco **Equipe do projeto** mostra quem foi incluído e o que cada
   - **Ver o projeto**: desligado, o acesso fica pausado sem tirar a pessoa da equipe.
   - **Editar**: mudar a etapa, marcar o checklist e criar ou concluir tarefas.
   - **Baixar arquivos**: abrir os links dos arquivos do projeto (Drive, galeria, arquivos finais).
-  - **Enviar arquivos**: entregar arquivos para o projeto (passa a valer quando a Área da Equipe abrir).
+  - **Enviar arquivos**: na Área da Equipe, registrar o envio dos brutos (o link da pasta) e marcar "Envio concluído".
 - O **lápis** muda o papel e as permissões da pessoa; o outro botão **tira a pessoa do projeto**. O acesso dela a esse projeto acaba na hora.
 
 O que o funcionário vê do projeto: checklist, etapa, dados e prazos, tarefas e, se tiver **Baixar arquivos**, os links. Ele **não** vê as observações, o backup, a proposta, os contratos, o financeiro nem a equipe. Quem monta a equipe são os sócios e os gestores.
+
+#### Equipe e cliente (o que sai do projeto)
+
+No projeto, o bloco **Equipe e cliente** (só para quem edita Projetos por inteiro) define:
+
+- **Orientações para a equipe**: horários, roteiro, o que captar, contatos no local. Aparece na **Área da Equipe** para quem está escalado.
+- **Pasta de envio dos arquivos**: a pasta restrita do Drive onde a equipe sobe os brutos. Só aparece para quem tem **Enviar arquivos** naquele projeto.
+- **O cliente pode ver**: o que a **Área do Cliente** mostra deste projeto — **Cronograma** (datas), **Arquivos** (galeria e arquivos finais), **Contratos** (só os enviados ou assinados) e **Cobranças** (só o que o cliente paga — nunca custos nem despesas). **Tudo nasce desligado**; você liga só o que quiser mostrar. As aprovações e as entregas publicadas já aparecem sozinhas quando existem.
+
+#### Aprovações do cliente
+
+Ainda no projeto, em **Aprovações do cliente** você envia um material para o cliente conferir (nome, tipo — vídeo, fotos, arte, texto — e o **link** de visualização). O cliente vê na Área do Cliente, comenta (em vídeo, marcando o tempo), e **aprova** ou **pede ajustes** (confirmando que é a pessoa responsável; o nome, a data e a hora ficam registrados). Você recebe o aviso no sino.
+
+- **Responder ou anotar**: responde ao cliente ou, marcando **Nota interna**, deixa um recado que só a equipe vê.
+- **Trocar o material (nova versão)**: quando você sobe uma versão nova, a anterior vira histórico e abre outra aprovação. O histórico fica guardado.
+- Em **Envios da equipe** aparecem os "Envio concluído" feitos pela equipe; cada um abre uma tarefa de conferência para o responsável pelo projeto. **Comentários internos** é a conversa com quem está escalado (o cliente não vê), e **Horas registradas** mostra o total por pessoa.
 
 ### Entregas (a página que o cliente recebe)
 
@@ -743,12 +759,12 @@ Aqui vocês decidem **quem entra** e **o que cada pessoa enxerga**. A tela tem d
 | --- | --- | --- |
 | **Administrador(a)** e **Sócio(a)** | Vocês | Tudo, inclusive convidar pessoas, mudar permissões, exportar dados e ver a auditoria. |
 | **Gestor(a) de projetos** | Quem toca a operação | Leads, clientes, propostas, contratos, projetos, tarefas, agenda, conteúdo e marca. **Não vê** o financeiro, o site, as configurações nem as "Observações internas" dos clientes. Não exclui clientes, contratos nem projetos. |
-| **Funcionário(a)** | Quem trabalha nos projetos | Entra no painel e vê **só os projetos em que foi incluído** e as tarefas deles. Não vê clientes, propostas, contratos, financeiro, agenda nem conteúdo. |
-| **Freelancer** | Profissional escalado | A conta já pode existir, mas **só entra quando a Área da Equipe abrir**. |
-| **Cliente** | Pessoa do cliente | A conta já pode existir, mas **só entra quando a Área do Cliente abrir**. |
+| **Funcionário(a)** | Quem trabalha nos projetos | Começa pela **Área da Equipe** (Meu trabalho) e também entra no painel, onde vê **só os projetos em que foi incluído** e as tarefas deles. Não vê clientes, propostas, contratos, financeiro, agenda nem conteúdo. |
+| **Freelancer** | Profissional escalado | Entra na **Área da Equipe** e vê só os projetos em que foi escalado: orientações, tarefas, envio dos arquivos, horas e as aprovações do cliente. Nunca entra no painel. |
+| **Cliente** | Pessoa do cliente | Entra na **Área do Cliente**: acompanha os projetos, aprova materiais e vê o que cada projeto liberar. Nunca entra no painel. |
 | **Acesso técnico (temporário)** | O desenvolvedor | Usa o painel para dar suporte. Não gerencia contas, não exporta dados, não vê a auditoria. Desative quando o suporte acabar. |
 
-Enquanto a área de um perfil não abre, a pessoa que tentar entrar lê na tela de login que o acesso ainda não foi liberado. Ela nunca cai no painel por engano.
+Cada perfil entra só no ambiente dele: freelancer e cliente **nunca** entram no painel (se digitarem um endereço do painel, são levados de volta à área deles). Se algum dia uma área for fechada de novo, a pessoa lê na tela de login que o acesso ainda não foi liberado — e nunca cai no painel por engano.
 
 #### Convidar pessoa
 

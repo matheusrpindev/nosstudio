@@ -33,9 +33,12 @@ import {
 import { canInProject, requireProjectPermission } from "@/server/access";
 import { listProjectEvents } from "@/server/agenda-related";
 import { linkHost, projectLinkEntries } from "@/server/projects/logic";
+import { listReviewThreads } from "@/server/reviews";
+import { getProjectActivity } from "@/server/team";
 import { AgendaItemCategory, AgendaItemTitle, agendaListHref } from "../../_shared/agenda-item";
 import { addProjectTaskAction, deleteProjectAction, updateProjectStageAction } from "../actions";
 import { Checklist } from "../_components/checklist";
+import { ProjectAreaSettings, ProjectReviews, ProjectTeamActivity } from "../_components/project-areas";
 import { ProjectTeam } from "../_components/project-team";
 import { BACKUP_TONES, DeadlineBadge, PROJECT_STAGE_TONES } from "../ui";
 
@@ -76,11 +79,13 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
   };
 
   const today = todayISO();
-  const [tasks, events, contracts, finance] = await Promise.all([
+  const [tasks, events, contracts, finance, reviewThreads, activity] = await Promise.all([
     canSeeTasks ? listProjectTasks(id) : [],
     sees.agenda ? listProjectEvents(user, id, today) : [],
     sees.contracts ? listProjectContracts(id) : [],
     sees.finance ? listProjectFinance(id) : [],
+    listReviewThreads([id]),
+    getProjectActivity(id),
   ]);
   const links = projectLinkEntries(project);
   const openTasks = tasks.filter((task) => !task.done).length;
@@ -214,6 +219,9 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
             </Card>
           ) : null}
 
+          <ProjectReviews projectId={project.id} threads={reviewThreads} viewerId={user.id} canEdit={canEdit} canDelete={canDelete} hasClient={project.clientId !== null} />
+          <ProjectTeamActivity projectId={project.id} activity={activity} viewerId={user.id} canEdit={canEdit} showHours={full} />
+
           {/* observações são anotações internas da administração: só para quem vê o módulo inteiro */}
           {full ? (
             <Card as="section" aria-labelledby="notas-titulo">
@@ -283,6 +291,8 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
           ) : null}
 
           {sees.team ? <ProjectTeam projectId={project.id} canManage={sees.teamEdit} /> : null}
+
+          {canEditAll ? <ProjectAreaSettings project={project} /> : null}
 
           {sees.agenda ? (
             <Card as="section" aria-labelledby="agenda-titulo">

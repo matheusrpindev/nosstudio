@@ -205,6 +205,7 @@ export const SITE_SECTIONS: Record<SiteContentKey, SectionConfig> = {
         title: "Área do Cliente e botão de destaque",
         fields: [
           text("clientArea", "Área do Cliente", "Link para a tela de login (clientes, equipe e painel entram por ali). Vazio = o link some do site."),
+          text("teamArea", "Área da Equipe (rodapé)", "Link discreto no rodapé para quem trabalha com a NÓS; leva à mesma tela de login. Vazio = o link some."),
           link("cta", "Botão de destaque do topo", "O botão lima do cabeçalho. Texto vazio = o botão some."),
         ],
       },

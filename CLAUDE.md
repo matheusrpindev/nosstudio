@@ -78,7 +78,7 @@ scripts/                    migrate.ts, seed.ts, create-user.ts
 
 - **Perfis e ambientes** (fonte: `src/lib/permissions`, documentação e tabelas em `docs/permissoes.md`): sete
   perfis (admin, sócio, gestor, funcionário, freelancer, cliente, técnico) e três ambientes privados — Painel
-  (`/painel`), Área da Equipe (`/equipe`) e Área do Cliente (`/cliente`; as duas últimas ainda sem telas). Cada
+  (`/painel`), Área da Equipe (`/equipe`) e Área do Cliente (`/cliente`). Cada
   perfil só entra no(s) seu(s) ambiente(s); freelancer e cliente NUNCA entram no painel. Sem cadastro público:
   conta nova nasce por convite (`/convite`) ou em Configurações › Usuários.
 - **Toda** página, Server Action e Route Handler do painel começa (primeiro `await`) por um guarda de
@@ -97,8 +97,12 @@ scripts/                    migrate.ts, seed.ts, create-user.ts
     quem não pode ver.
   - `requireAdmin()` — só admin e sócio (notificações). `requireUser()` (acesso integral) ficou só para o kit.
   - `requireSessionUser()` — só o que é da PRÓPRIA conta (trocar senha, sessões), de qualquer ambiente.
-  - Futuras `/equipe/**` e `/cliente/**`: `requireTeamUser()` / `requireClientUser()` +
-    `requireProjectAccess(ambiente, id)`, lendo dados só pelas visões de `src/server/access/projects.ts`.
+  - `/equipe/**` e `/cliente/**`: `requireTeamUser()` / `requireClientUser()` + `requireProjectAccess(ambiente, id)`,
+    lendo só pelas visões de `src/server/access/projects.ts` (equipe/cliente) e por `src/server/{team,client-area,
+    reviews}`. Aprovação por versão: regras puras em `src/lib/reviews.ts`; a ÚNICA saída para o cliente é
+    `toClientReview` (derruba nota interna, troca o autor NÓS pela marca). O que cada projeto libera ao cliente mora
+    em `projects.clientShare` (nasce desligado); custos/despesas nunca saem (cobrança = só receita). Casca das áreas:
+    `src/components/area/shell.tsx`.
 - Nunca compare `user.role === "admin"`: use `isAdminRole(role)` ou `can…(user, módulo, ação)` (a conta `socio`
   vê o mesmo que `admin`). Uma página que junta módulos (ficha do cliente, projeto, proposta, visão geral) mostra
   cada bloco só a quem vê o módulo dele — inclusive nas props passadas a Client Components (vão para o navegador).

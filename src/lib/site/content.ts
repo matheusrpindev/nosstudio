@@ -51,6 +51,8 @@ const navigation = z.object({
   contact: text(40),
   /** Link para o login das áreas privadas. */
   clientArea: text(40),
+  /** Link do rodapé para o login de quem trabalha com a NÓS (mesma tela; cada conta cai no seu ambiente). */
+  teamArea: text(40),
   cta: link,
 });
 
@@ -582,6 +584,7 @@ export const defaultSiteContent: SiteContent = {
     events: "Eventos e Casamentos",
     contact: "Contato",
     clientArea: "Área do Cliente",
+    teamArea: "Área da Equipe",
     cta: { label: "Solicitar proposta", href: "/contato#formulario" },
   },
 

@@ -4,7 +4,7 @@
  * NENHUMA sessão — nunca cai no painel. Única exceção: quem ainda está com a senha provisória entra só para
  * trocá-la (tela neutra) e a sessão acaba em seguida.
  */
-import { and, eq, inArray, like } from "drizzle-orm";
+import { eq, inArray, like } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 const jar = vi.hoisted(() => new Map<string, string>());
@@ -24,7 +24,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 import { db } from "@/db";
-import { auditLog, rateLimits, sessions, users } from "@/db/schema";
+import { rateLimits, sessions, users } from "@/db/schema";
 import { initialActionState } from "@/lib/action-state";
 import { USER_ROLES, type UserRole } from "@/lib/domain";
 import { changePasswordAction, loginAction } from "./actions";
@@ -88,59 +88,57 @@ describe("login: destino por perfil", () => {
     }
   });
 
-  it("gestor e funcionário entram no painel restrito (quem decide o que eles veem são os guardas de cada página)", async () => {
-    for (const role of ["gestor", "funcionario"] as const) {
-      jar.clear();
-      expect(await login(emails[role]), role).toEqual({ redirect: "/painel", message: "" });
-      expect(await sessionsOf(ids[role]), role).toHaveLength(1);
-      expect(jar.has(SESSION_COOKIE)).toBe(true);
-    }
+  it("gestor entra no painel restrito; o funcionário começa pela Área da Equipe (e também tem o painel restrito)", async () => {
+    jar.clear();
+    expect(await login(emails.gestor)).toEqual({ redirect: "/painel", message: "" });
+    expect(await sessionsOf(ids.gestor)).toHaveLength(1);
+    jar.clear();
+    // o `next` do painel é ignorado para quem cai em outro ambiente
+    expect(await login(emails.funcionario, PASSWORD, "/painel/projetos")).toEqual({ redirect: "/equipe", message: "" });
+    expect(await sessionsOf(ids.funcionario)).toHaveLength(1);
+    expect(jar.has(SESSION_COOKIE)).toBe(true);
+    expect((await requirePanelUser()).id).toBe(ids.funcionario);
   });
 
-  it("freelancer e cliente: senha certa, resposta clara, NENHUMA sessão — e nada de painel", async () => {
+  it("freelancer e cliente: entram cada um no SEU ambiente — nunca no painel, mesmo pedindo uma página dele", async () => {
+    const home = { freelancer: "/equipe", cliente: "/cliente" } as const;
     for (const role of ["freelancer", "cliente"] as const) {
       jar.clear();
-      const result = await login(emails[role], PASSWORD, "/painel/financeiro");
-      expect(result.redirect, role).toBeNull();
-      expect(result.message).toMatch(/está ativa, mas o acesso a .+ ainda não foi liberado/);
-      expect(await sessionsOf(ids[role]), role).toHaveLength(0);
-      expect(jar.has(SESSION_COOKIE)).toBe(false);
-      const audit = await db.select().from(auditLog).where(and(eq(auditLog.action, "login_sem_ambiente"), eq(auditLog.entityId, String(ids[role]))));
-      expect(audit).toHaveLength(1);
+      expect(await login(emails[role], PASSWORD, "/painel/financeiro"), role).toEqual({ redirect: home[role], message: "" });
+      expect(await sessionsOf(ids[role]), role).toHaveLength(1);
+      expect(jar.has(SESSION_COOKIE)).toBe(true);
+      // a sessão vale só no ambiente dela: o painel devolve a pessoa para lá
+      await expect(requirePanelUser()).rejects.toThrow(`REDIRECT:${home[role]}`);
+      await expect(requirePermission("financeiro", "ver")).rejects.toThrow(`REDIRECT:${home[role]}`);
+      expect((await requireEnvironment(role === "cliente" ? "cliente" : "equipe")).id).toBe(ids[role]);
+      await expect(requireEnvironment(role === "cliente" ? "equipe" : "cliente")).rejects.toThrow(`REDIRECT:${home[role]}`);
     }
-    expect((await login(emails.freelancer)).message).toContain("Área da Equipe");
-    expect((await login(emails.cliente)).message).toContain("Área do Cliente");
   });
 
-  it("freelancer e cliente com senha PROVISÓRIA: entram só para trocá-la, na tela neutra — nunca no painel", async () => {
+  it("freelancer e cliente com senha PROVISÓRIA: primeiro trocam a senha na tela neutra; só depois entram no ambiente deles", async () => {
+    const home = { freelancer: "/equipe", cliente: "/cliente" } as const;
     for (const role of ["freelancer", "cliente"] as const) {
       jar.clear();
       const pending = await addUser(role, { mustChangePassword: true });
       // o `next` pedido é ignorado: o único destino é a troca de senha fora do painel
       expect(await login(pending.email, PASSWORD, "/painel/financeiro"), role).toEqual({ redirect: "/conta/senha?obrigatoria=1", message: "" });
       expect(await sessionsOf(pending.id), role).toHaveLength(1);
-      // a sessão não abre NADA de ambiente algum (os guardas recusam) — só a própria conta
-      await expect(requirePanelUser({ allowPasswordChange: true })).rejects.toThrow("REDIRECT:/login?aviso=sem-acesso");
-      await expect(requirePermission("leads", "ver")).rejects.toThrow("REDIRECT:/login?aviso=sem-acesso");
+      // enquanto não trocar, a sessão não abre NADA: o painel devolve ao ambiente dela, e o ambiente manda trocar a senha
+      await expect(requirePanelUser({ allowPasswordChange: true })).rejects.toThrow(`REDIRECT:${home[role]}`);
+      await expect(requirePermission("leads", "ver")).rejects.toThrow(`REDIRECT:${home[role]}`);
       await expect(requireEnvironment(role === "cliente" ? "cliente" : "equipe")).rejects.toThrow("REDIRECT:/conta/senha?obrigatoria=1");
       expect((await requireSessionUser({ allowPasswordChange: true })).id).toBe(pending.id);
 
-      // trocou a senha: a sessão é encerrada (não há ambiente para onde ir) e o aviso aparece no login
+      // trocou a senha: segue para o ambiente dela, com a mesma sessão
       const form = new FormData();
       form.set("currentPassword", PASSWORD);
       form.set("password", "outra-senha-forte-2026");
       form.set("confirm", "outra-senha-forte-2026");
-      await expect(changePasswordAction(initialActionState, form)).rejects.toThrow("REDIRECT:/login?aviso=senha-criada");
-      expect(await sessionsOf(pending.id), role).toHaveLength(0);
-      expect(jar.has(SESSION_COOKIE)).toBe(false);
+      await expect(changePasswordAction(initialActionState, form)).rejects.toThrow(`REDIRECT:${home[role]}`);
+      expect(await sessionsOf(pending.id), role).toHaveLength(1);
       const [row] = await db.select({ must: users.mustChangePassword }).from(users).where(eq(users.id, pending.id));
       expect(row.must).toBe(false);
-      // …e o login seguinte volta a ser a resposta clara, sem sessão
-      await db.delete(rateLimits).where(like(rateLimits.key, "login:%"));
-      const again = await login(pending.email, "outra-senha-forte-2026");
-      expect(again.redirect).toBeNull();
-      expect(again.message).toMatch(/ainda não foi liberado/);
-      expect(await sessionsOf(pending.id)).toHaveLength(0);
+      expect((await requireEnvironment(role === "cliente" ? "cliente" : "equipe")).id).toBe(pending.id);
     }
   });
 

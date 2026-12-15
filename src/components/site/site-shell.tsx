@@ -69,6 +69,7 @@ export async function SiteShell({ children }: { children: ReactNode }) {
   const cta = ctaLabel ? { label: ctaLabel, href: safeHref(navigation.cta.href) || SITE_PATHS.contact } : null;
   // "Área do Cliente": leva ao login, que encaminha cada conta ao seu ambiente. Rótulo vazio = o link some.
   const clientArea = navigation.clientArea.trim() ? { label: navigation.clientArea.trim(), href: SITE_PATHS.clientArea } : null;
+  const teamArea = navigation.teamArea.trim() ? { label: navigation.teamArea.trim(), href: SITE_PATHS.clientArea } : null;
   const legal = [
     { label: privacyPage.title, href: SITE_PATHS.privacy },
     { label: termsPage.title, href: SITE_PATHS.terms },
@@ -187,6 +188,14 @@ export async function SiteShell({ children }: { children: ReactNode }) {
                     <Link href={clientArea.href} prefetch={false}>
                       <Icon name="user" />
                       {clientArea.label}
+                    </Link>
+                  </li>
+                ) : null}
+                {teamArea ? (
+                  <li>
+                    <Link href={teamArea.href} prefetch={false}>
+                      <Icon name="user" />
+                      {teamArea.label}
                     </Link>
                   </li>
                 ) : null}

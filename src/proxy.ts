@@ -14,9 +14,8 @@ import { createNonce, PRIVATE_CSP_PATH, privateCsp } from "@/lib/security/csp";
  *    `requirePermission()` e `requireEnvironment()` (src/lib/auth). Aqui também renovamos a validade do cookie
  *    a cada visita (sessão deslizante de 30 dias).
  *
- * `/equipe` e `/cliente` ainda não têm telas (respondem 404 a quem está logado); já entram no matcher para que
- * as rotas nasçam atrás da mesma barreira. Os prefixos repetem `ENVIRONMENT_PATHS` de src/lib/permissions — o
- * matcher precisa ser literal.
+ * `/equipe` e `/cliente` ficam atrás da mesma barreira. Os prefixos repetem `ENVIRONMENT_PATHS` de
+ * src/lib/permissions — o matcher precisa ser literal.
  */
 const COOKIE_NAMES = ["__Host-nos_session", "nos_session"];
 const THIRTY_DAYS = 60 * 60 * 24 * 30;
