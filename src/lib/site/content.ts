@@ -341,6 +341,11 @@ const footerExperience = z.object({
   frameText: text(80),
   /** Aviso de que é uma simulação (nada é gravado, a câmera do aparelho não é usada). */
   simulationNote: text(240),
+  /** Cabine de foto (câmera de verdade, só se ligada em Editar site › Rodapé): título e explicação dentro da cabine. */
+  boothTitle: text(60),
+  boothText: text(400),
+  /** Linha ao lado do botão que abre a cabine: deixa claro que ali a câmera é de verdade e que nada é enviado. */
+  boothNote: text(240),
 });
 
 // ===================================================================== 404
@@ -456,6 +461,10 @@ A cada página aberta, o seu navegador envia ao nosso servidor o endereço da p�
 O que fica guardado são totais por dia: visitas, visitantes estimados, páginas vistas, origem (acesso direto, busca, redes sociais, outros sites ou campanha), tipo de aparelho, cliques nos botões de WhatsApp e nos banners e quantidade de formulários enviados. Os registros de cada visita, já sem IP, são apagados depois de 30 dias. Esses números não identificam você, não formam um perfil seu, não são compartilhados com terceiros e não são usados para publicidade. O total de visitas pode ser exibido no próprio site.
 
 Fazemos essa contagem com base no legítimo interesse de entender e melhorar o site (LGPD, art. 7º, IX), usando o mínimo de dados.
+
+## Cabine de foto
+
+Quando a cabine de foto do rodapé está disponível, a câmera do seu aparelho só é ligada se você tocar em "Ligar câmera" e autorizar no navegador. A imagem é processada apenas no seu aparelho: a foto não é enviada ao nosso servidor, não é guardada por nós e não entra em nenhuma medição. Ela só sai do seu aparelho se você mesmo baixar ou compartilhar. O microfone nunca é usado.
 
 ## Com quem compartilhamos
 
@@ -903,7 +912,7 @@ export const defaultSiteContent: SiteContent = {
 
   privacyPage: {
     title: "Política de Privacidade",
-    version: "2026-11.3",
+    version: "2026-12",
     body: PRIVACY_BODY,
   },
 
@@ -936,6 +945,10 @@ export const defaultSiteContent: SiteContent = {
     phoneCaption: "Aperte REC e grave um take com a gente.",
     frameText: "Sua história, nosso olhar.",
     simulationNote: "É uma simulação: a câmera e o microfone do seu aparelho não são usados e nada é gravado.",
+    boothTitle: "Cabine de foto",
+    boothText:
+      "A câmera só liga quando você tocar em “Ligar câmera” e desliga assim que a foto é tirada. A foto é montada no seu aparelho, com a marca da NÓS, e fica só com você: não é enviada nem guardada por nós.",
+    boothNote: "Na cabine de foto a câmera é de verdade — e só liga se você pedir. A foto fica no seu aparelho.",
   },
 
   // Briefing v2, seção 31.

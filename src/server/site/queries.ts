@@ -513,7 +513,7 @@ export async function getFooterExperience(): Promise<PublicFooterExperience | nu
       const file = files.get(mediaId);
       return file && file.visibility === "public" && file.mime.startsWith("video/") ? [{ id: file.id, url: mediaUrl(file.storageKey), mime: file.mime, caption }] : [];
     });
-    return { photos, clips };
+    return { photos, clips, booth: settings.booth };
   });
 }
 

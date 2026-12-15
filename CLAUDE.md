@@ -175,6 +175,10 @@ scripts/                    migrate.ts, seed.ts, create-user.ts
   sócios: nenhum arquivo de projeto/equipe entra no portfólio automaticamente. A ordem do painel é a ordem do site.
 - FAQ: só perguntas publicadas e com resposta.
 - Sem WhatsApp configurado, os botões de WhatsApp não aparecem (o formulário continua funcionando).
+- Cabine de foto (`<PhotoBooth>`, no rodapé interativo; nasce desligada em Editar site › Rodapé): única parte que usa
+  a câmera do visitante. Só liga por clique dele, sem microfone, com aviso "Câmera ligada" e botão de desligar; a foto
+  é montada em canvas no aparelho e NUNCA é enviada, guardada nem medida (sem `fetch` de imagem, sem `data-track`).
+  Mudar isso exige rever a política de Privacidade e a `Permissions-Policy` (`camera=(self)`, next.config.ts).
 - Contador de visitas do rodapé: só o número real de `getPublicVisitCount()`, com a métrica na legenda; nasce
   desligado (Textos › Contador de visitas). Clique medido = `data-track="<tipo>:<alvo>"` (`whatsapp:<onde>`,
   `banner:<id>`); guia em `src/components/site/README.md`.

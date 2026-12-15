@@ -297,12 +297,12 @@ describe("findMediaUsage enxerga todas as colunas de mídia", () => {
 
   it("rodapé interativo: fotos da câmera e trechos do celular contam como uso; tirar do rodapé libera", async () => {
     const [photo, clip] = [await image(), await createMedia({ buffer: webmBytes(), originalName: "trecho.webm", visibility: "public", kind: "video" })];
-    await saveFooterExperience({ enabled: false, photos: [{ mediaId: photo.id }], clips: [{ mediaId: clip.id, caption: "[Teste] trecho" }] });
+    await saveFooterExperience({ enabled: false, booth: false, photos: [{ mediaId: photo.id }], clips: [{ mediaId: clip.id, caption: "[Teste] trecho" }] });
     // mesmo com o rodapé desligado, o arquivo está guardado lá: não pode ser tratado como "sem uso"
     for (const row of [photo, clip]) expect(await findMediaUsage(row.id)).toEqual(["rodapé interativo do site"]);
     expect(await releaseMedia([photo.id, clip.id])).toEqual([]);
 
-    await saveFooterExperience({ enabled: true, photos: [], clips: [] });
+    await saveFooterExperience({ enabled: true, booth: false, photos: [], clips: [] });
     expect((await releaseMedia([photo.id, clip.id])).sort()).toEqual([photo.id, clip.id].sort());
     expect(onDisk(photo)).toEqual([]);
   });

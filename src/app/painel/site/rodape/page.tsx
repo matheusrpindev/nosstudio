@@ -42,11 +42,12 @@ export default async function FooterExperiencePage() {
       />
 
       <Alert tone="info" title="É uma simulação" className="mb-6">
-        O visitante clica na câmera e uma foto instantânea é revelada; no celular, aperta REC e vê um cronômetro e os trechos de vídeo. O site nunca usa a câmera
-        nem o microfone de quem visita, e nada é gravado. O som vem desligado e só toca se o visitante ligar.
+        O visitante clica na câmera e uma foto instantânea é revelada; no celular, aperta REC e vê um cronômetro e os trechos de vídeo. A câmera e o celular
+        desenhados nunca usam a câmera nem o microfone de quem visita, e nada é gravado. O som vem desligado e só toca se o visitante ligar. A única parte com
+        câmera de verdade é a cabine de foto, que vem desligada: nela a pessoa liga a câmera por conta própria e a foto fica só no aparelho dela.
       </Alert>
 
-      <FooterExperienceForm key={settings.photos.length + ":" + settings.clips.length} action={saveFooterExperienceAction} canEdit={canEdit} initial={{ enabled: settings.enabled, photos, clips }} />
+      <FooterExperienceForm key={settings.photos.length + ":" + settings.clips.length} action={saveFooterExperienceAction} canEdit={canEdit} initial={{ enabled: settings.enabled, booth: settings.booth, photos, clips }} />
 
       <Card as="section" aria-labelledby="rodape-textos" className="mt-8">
         <CardHeader

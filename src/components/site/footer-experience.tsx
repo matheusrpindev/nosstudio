@@ -4,7 +4,9 @@
  * visitas entra aqui dentro. Com a experiência desligada (Editar site › Rodapé), o espaço volta a ser só a faixa do
  * contador — e, com o contador também desligado, nada é renderizado.
  *
- * - SIMULAÇÃO: nada usa a câmera nem o microfone do visitante (nada de getUserMedia) e nada é gravado ou enviado.
+ * - SIMULAÇÃO: a câmera e o celular desenhados não usam a câmera nem o microfone do visitante e nada é gravado ou
+ *   enviado. A única exceção é a CABINE DE FOTO (<PhotoBooth>), que nasce desligada no painel e só liga a câmera
+ *   a pedido da pessoa — a foto fica no aparelho dela.
  * - Tudo o que se vê nasce aqui, no servidor (página estática, sem salto de layout). O código interativo
  *   (footer-experience-engine.ts) só é baixado quando a seção chega perto da tela — ver <FooterExperienceLoader>.
  * - Fotos e trechos: SÓ os cadastrados no painel (`getFooterExperience`). Sem eles, a foto instantânea e a tela do
@@ -16,6 +18,7 @@ import { getFooterExperience, getSiteContent } from "@/server/site/queries";
 import { BrandComposition, CameraArt, PhoneIdleScreen } from "./footer-experience-art";
 import { FooterExperienceLoader } from "./footer-experience-loader";
 import { Accented } from "./layout";
+import { PhotoBooth } from "./photo-booth";
 import { stripAccent } from "./text";
 import { loadVisitCounter, VisitCounterBand, VisitCounterView } from "./visit-counter";
 import "./footer-experience.css";
@@ -52,6 +55,7 @@ export async function FooterExperience() {
             </svg>
             <span data-fx-sound-label>Ligar som</span>
           </button>
+          {experience.booth ? <PhotoBooth title={text.boothTitle.trim()} text={text.boothText.trim()} /> : null}
         </div>
 
         <div className="s-fx__stage">
@@ -121,6 +125,7 @@ export async function FooterExperience() {
 
         <div className="s-fx__aside">
           {text.simulationNote ? <p className="s-fx__note">{text.simulationNote}</p> : null}
+          {experience.booth && text.boothNote ? <p className="s-fx__note">{text.boothNote}</p> : null}
           {counter ? (
             <div className="s-fx__counter" id="contador-de-visitas" data-tone="grafite">
               <VisitCounterView counter={counter} className="s-fx__counter-row" />

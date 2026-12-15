@@ -850,4 +850,132 @@
       transform: none;
     }
   }
+
+  /* ---------- cabine de foto (câmera de verdade, às claras) ------------ */
+  .s-fx__intro .s-booth__open {
+    display: flex;
+    width: fit-content;
+    margin-top: 0.75rem;
+  }
+  .s-booth {
+    width: min(30rem, calc(100vw - 2rem));
+    max-height: calc(100dvh - 2rem);
+    padding: 0;
+    border: 1.5px solid var(--s-line-strong);
+    border-radius: 1.25rem;
+    background: var(--s-bg);
+    color: var(--s-fg);
+    overflow: auto;
+  }
+  .s-booth::backdrop {
+    background: rgb(16 16 20 / 0.72);
+  }
+  .s-booth__panel {
+    display: grid;
+    gap: 1rem;
+    padding: 1.25rem;
+  }
+  .s-booth__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+  .s-booth__title {
+    font-size: 1.375rem;
+    font-weight: 800;
+    line-height: 1.15;
+  }
+  .s-booth__close {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    flex: none;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+  }
+  .s-booth__close svg {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+  .s-booth__text {
+    color: var(--s-fg-2);
+    font-size: var(--s-fs-sm);
+    line-height: 1.55;
+  }
+  .s-booth__view {
+    position: relative;
+    display: grid;
+    place-items: center;
+    aspect-ratio: 1;
+    border-radius: 0.875rem;
+    background: var(--color-preto);
+    color: var(--color-offwhite);
+    overflow: hidden;
+  }
+  .s-booth__view[data-phase="shot"] {
+    aspect-ratio: 4 / 5;
+    border: 1px solid var(--s-line);
+  }
+  .s-booth__video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transform: scaleX(-1);
+  }
+  .s-booth__canvas {
+    width: 100%;
+    height: 100%;
+  }
+  .s-booth__video[hidden],
+  .s-booth__canvas[hidden] {
+    display: none;
+  }
+  .s-booth__placeholder {
+    padding: 1rem;
+    font-size: var(--s-fs-sm);
+    font-weight: 600;
+    text-align: center;
+  }
+  .s-booth__on {
+    position: absolute;
+    top: 0.75rem;
+    left: 0.75rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.3125rem 0.75rem;
+    border-radius: 999px;
+    background: var(--color-preto);
+    color: var(--color-offwhite);
+    font-size: var(--s-fs-meta);
+    font-weight: 700;
+  }
+  .s-booth__dot {
+    width: 0.625rem;
+    height: 0.625rem;
+    border-radius: 50%;
+    background: #ff4d4d;
+  }
+  .s-booth__status {
+    min-height: 1.25rem;
+    font-size: var(--s-fs-sm);
+    font-weight: 600;
+  }
+  .s-booth__status:empty {
+    display: none;
+  }
+  .s-booth__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.625rem;
+  }
+  .s-booth__actions .s-btn {
+    flex: 1 1 9rem;
+    justify-content: center;
+  }
 }

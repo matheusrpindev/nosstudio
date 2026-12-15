@@ -3,7 +3,10 @@ import { defaultFooterExperienceSettings, FOOTER_CLIPS_MAX, FOOTER_PHOTOS_MAX, f
 
 describe("rodapé interativo: configurações", () => {
   it("nasce ligado e sem mídia (o site mostra a composição da marca, nunca foto inventada)", () => {
-    expect(resolveFooterExperienceSettings(undefined)).toEqual({ enabled: true, photos: [], clips: [] });
+    expect(resolveFooterExperienceSettings(undefined)).toEqual({ enabled: true, booth: false, photos: [], clips: [] });
+    // valor salvo antes da cabine existir: continua válido, com a cabine desligada
+    expect(resolveFooterExperienceSettings({ enabled: true, photos: [], clips: [] }).booth).toBe(false);
+    expect(resolveFooterExperienceSettings({ enabled: true, booth: true, photos: [], clips: [] }).booth).toBe(true);
     expect(resolveFooterExperienceSettings(null)).toBe(defaultFooterExperienceSettings);
   });
 

@@ -12,6 +12,7 @@ import { FOOTER_CLIP_CAPTION_MAX, FOOTER_CLIPS_MAX, FOOTER_PHOTOS_MAX } from "@/
 
 export type FooterExperienceFormValues = {
   enabled: boolean;
+  booth: boolean;
   photos: MediaValue[];
   clips: { media: MediaValue | null; caption: string }[];
 };
@@ -29,6 +30,13 @@ export function FooterExperienceForm({ action, initial, canEdit }: { action: For
           label="Mostrar o rodapé interativo no site"
           hint="Aparece no fim de todas as páginas, logo acima do rodapé. Desligado, o espaço volta a mostrar só o contador de visitas (se ele estiver ligado)."
           defaultChecked={initial.enabled}
+          disabled={!canEdit}
+        />
+        <Switch
+          name="booth"
+          label="Cabine de foto (usa a câmera de quem visita)"
+          hint="Mostra o botão “Abrir cabine de foto”. A câmera só liga quando a pessoa pede e o navegador autoriza; a foto ganha a marca da NÓS e fica no aparelho dela — o site não recebe nem guarda nada. Só funciona com o rodapé interativo ligado."
+          defaultChecked={initial.booth}
           disabled={!canEdit}
         />
       </section>

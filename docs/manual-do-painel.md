@@ -490,6 +490,14 @@ Os números começam no dia em que a medição entrou no ar: não há histórico
 
 **Campanhas**: para medir um link divulgado (bio do Instagram, anúncio, e-mail), acrescente as marcações ao endereço, por exemplo `https://seusite.com.br/?utm_source=instagram&utm_medium=bio&utm_campaign=lancamento`. As visitas por esse link aparecem em **Campanhas**.
 
+### Cabine de foto (rodapé)
+
+Em **Editar site › Rodapé**, o interruptor **Cabine de foto** mostra, no rodapé interativo, o botão **Abrir cabine de foto**. Vem desligado.
+
+- A câmera de quem visita **só liga quando a pessoa toca em "Ligar câmera"** e autoriza no navegador. Enquanto está ligada aparece o aviso "Câmera ligada" e o botão **Desligar câmera**; ela desliga sozinha ao tirar a foto, ao fechar a cabine ou ao sair da aba. O microfone nunca é usado.
+- A foto ganha a marca da NÓS e fica **só no aparelho da pessoa**: ela baixa ou compartilha se quiser. O site não recebe, não guarda e não conta nada disso.
+- Os textos (título, explicação e aviso ao lado do botão) ficam em **Textos › Rodapé interativo › Cabine de foto**. A Política de Privacidade padrão ganhou a seção "Cabine de foto"; se vocês já editaram a política, incluam esse trecho à mão.
+
 ### Contador de visitas no site
 
 A faixa "Cada visita é o começo de uma nova história." mostra, no fim das páginas do site (logo acima do rodapé), o **total real de visitas** desde que a medição começou, com a legenda "visitas ao site desde (mês e ano)".

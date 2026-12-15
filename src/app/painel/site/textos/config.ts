@@ -966,6 +966,16 @@ export const SITE_SECTIONS: Record<SiteContentKey, SectionConfig> = {
           ),
         ],
       },
+      {
+        id: "cabine",
+        title: "Cabine de foto",
+        description: "Só aparece se a cabine estiver ligada em Editar site → Rodapé. É a única parte que usa a câmera de verdade.",
+        fields: [
+          text("boothTitle", "Título da cabine"),
+          area("boothText", "Explicação dentro da cabine", "Diz quando a câmera liga e que a foto fica só no aparelho da pessoa. Recomendado manter.", 3),
+          area("boothNote", "Aviso ao lado do botão", "Aparece junto do botão “Abrir cabine de foto”. Vazio = sem aviso.", 2),
+        ],
+      },
     ],
   },
 

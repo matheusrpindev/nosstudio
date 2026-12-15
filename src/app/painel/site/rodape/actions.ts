@@ -20,13 +20,14 @@ const CLIP_SLOTS = Array.from({ length: FOOTER_CLIPS_MAX }, (_, index) => index)
 
 const schema = z.object({
   enabled: f.checkbox(),
+  booth: f.checkbox(),
   photos: z
     .array(z.number().int().positive(), { error: "Envie as fotos de novo." })
     .max(FOOTER_PHOTOS_MAX, `No máximo ${FOOTER_PHOTOS_MAX} fotos.`),
   ...Object.fromEntries(CLIP_SLOTS.flatMap((index) => [[`clip${index}`, f.optionalId()], [`clipCaption${index}`, f.optionalText(FOOTER_CLIP_CAPTION_MAX)]])),
 });
 
-type Parsed = { enabled: boolean; photos: number[] } & Record<string, number | null | string | boolean | number[]>;
+type Parsed = { enabled: boolean; booth: boolean; photos: number[] } & Record<string, number | null | string | boolean | number[]>;
 
 export async function saveFooterExperienceAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const user = await requirePermission("site", "editar");
@@ -63,7 +64,7 @@ export async function saveFooterExperienceAction(_prev: ActionState, formData: F
   });
   if (Object.keys(errors).length > 0) return actionError("Confira os campos destacados.", { fieldErrors: errors, values });
 
-  const settings: FooterExperienceSettings = { enabled: data.enabled, photos: data.photos.map((mediaId) => ({ mediaId })), clips };
+  const settings: FooterExperienceSettings = { enabled: data.enabled, booth: data.booth, photos: data.photos.map((mediaId) => ({ mediaId })), clips };
   const { previous, saved } = await saveFooterExperience(settings, user.id);
   // foto ou trecho removido: o arquivo é apagado se nada mais o usa
   await releaseMedia(droppedMediaIds(footerExperienceMediaIds(previous), footerExperienceMediaIds(saved)));
@@ -71,6 +72,8 @@ export async function saveFooterExperienceAction(_prev: ActionState, formData: F
   const summary =
     previous.enabled !== saved.enabled
       ? `${saved.enabled ? "Ligou" : "Desligou"} o rodapé interativo do site`
+      : previous.booth !== saved.booth
+        ? `${saved.booth ? "Ligou" : "Desligou"} a cabine de foto do site (câmera do visitante, só a pedido dele)`
       : `Editou o rodapé interativo do site (${saved.photos.length} ${saved.photos.length === 1 ? "foto" : "fotos"}, ${saved.clips.length} ${saved.clips.length === 1 ? "trecho" : "trechos"})`;
   await logAudit({ user, action: "update", entity: "site_content", entityId: "footerExperience", summary });
   refresh();
