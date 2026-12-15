@@ -17,7 +17,9 @@
 import { useEffect, useEffectEvent, useId, useRef, useState, type DragEvent, type ReactNode } from "react";
 import { ArrowLeft, ArrowRight, ExternalLink, FileText, Film, ImagePlus, Paperclip, RefreshCw, Trash2, Upload } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { framingStyle, type MediaFraming } from "@/lib/media-framing";
 import { useFieldState } from "./form";
+import { FramingEditor, type FramingFrames } from "./framing-editor";
 import { prepareImage } from "./prepare-image";
 
 export type MediaValue = {
@@ -30,6 +32,8 @@ export type MediaValue = {
   height: number | null;
   alt: string;
   visibility: "public" | "private";
+  /** Enquadramento por aparelho (`null` = centralizado). */
+  framing?: MediaFraming | null;
 };
 
 const MEDIA_ENDPOINT = "/painel/api/media";
@@ -181,6 +185,24 @@ export async function saveMediaAlt(id: number, alt: string): Promise<MediaValue>
     throw new Error(readError(body, "Não foi possível salvar o texto alternativo."));
   }
   return body.media as MediaValue;
+}
+
+/** Salva o enquadramento de uma imagem já enviada. */
+export async function saveMediaFraming(id: number, framing: MediaFraming): Promise<void> {
+  let response: Response;
+  try {
+    response = await fetch(`${MEDIA_ENDPOINT}/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ framing }),
+    });
+  } catch {
+    throw new Error(CONNECTION_ERROR);
+  }
+  if (!response.ok) {
+    const body: unknown = await response.json().catch(() => null);
+    throw new Error(readError(body, "Não foi possível salvar o enquadramento."));
+  }
 }
 
 /**
@@ -475,10 +497,15 @@ export type ImageFieldProps = FieldProps & {
   aspect?: string;
   /** `false` esconde o campo de texto alternativo (quando o formulário em volta já tem o seu). Padrão: mostra. */
   altField?: boolean;
+  /**
+   * Enquadramento (botão "Enquadrar"): proporção da prévia de cada aparelho. Padrão: computador e celular na
+   * proporção de `aspect`. `false` desliga (imagem que o site mostra inteira, sem corte).
+   */
+  framing?: FramingFrames | false;
   onChange?: (media: MediaValue | null) => void;
 };
 
-export function ImageField({ name, label, defaultValue = null, hint, error, aspect = "16/9", altField = true, className, onChange }: ImageFieldProps) {
+export function ImageField({ name, label, defaultValue = null, hint, error, aspect = "16/9", altField = true, framing, className, onChange }: ImageFieldProps) {
   const uid = useId();
   const [media, setMedia] = useState<MediaValue | null>(defaultValue);
   const [replacing, setReplacing] = useState(false);
@@ -518,6 +545,9 @@ export function ImageField({ name, label, defaultValue = null, hint, error, aspe
   };
 
   const showDropZone = !media || replacing || upload !== null;
+  const frames: FramingFrames | null = framing === false ? null : (framing ?? { desktop: aspect, mobile: aspect });
+  // a miniatura do campo mostra o enquadramento do aparelho principal deste campo
+  const thumbFraming = media?.framing?.[frames?.desktop ? "desktop" : "mobile"];
 
   return (
     <div ref={rootRef} role="group" aria-labelledby={`${uid}-label`} className={className}>
@@ -531,7 +561,7 @@ export function ImageField({ name, label, defaultValue = null, hint, error, aspe
         <div className="border-borda rounded-campo grid gap-3 border bg-superficie p-3 sm:grid-cols-[minmax(0,14rem)_1fr] sm:gap-4">
           <div className="bg-detalhe-suave overflow-hidden rounded-md" style={{ aspectRatio: aspect }}>
             {/* eslint-disable-next-line @next/next/no-img-element -- prévia do painel; o arquivo já vem otimizado pelo upload */}
-            <img src={media.url} alt={media.alt || `Prévia: ${media.originalName}`} className="size-full object-cover" />
+            <img src={media.url} alt={media.alt || `Prévia: ${media.originalName}`} className="size-full object-cover" style={frames && thumbFraming ? framingStyle(thumbFraming) : undefined} />
           </div>
           <div className="min-w-0">
             {altField ? <AltInput key={media.id} media={media} onSaved={change} /> : null}
@@ -540,6 +570,15 @@ export function ImageField({ name, label, defaultValue = null, hint, error, aspe
               {media.width && media.height ? ` · ${media.width}×${media.height}` : ""} · {formatBytes(media.size)}
             </p>
             <div className="mt-2 flex flex-wrap gap-2">
+              {frames && media.visibility === "public" && media.mime.startsWith("image/") ? (
+                <FramingEditor
+                  key={media.id}
+                  media={{ ...media, framing: media.framing ?? null }}
+                  frames={frames}
+                  save={saveMediaFraming}
+                  onSaved={(next) => change({ ...media, framing: next })}
+                />
+              ) : null}
               <button type="button" className="btn btn-secondary btn-sm min-h-11 sm:min-h-9" onClick={() => setReplacing(true)}>
                 <RefreshCw aria-hidden="true" className="size-4" />
                 Trocar

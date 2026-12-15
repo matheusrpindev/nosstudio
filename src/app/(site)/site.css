@@ -325,6 +325,20 @@
     height: 100%;
     object-fit: cover;
   }
+  /* Enquadramento escolhido no painel (src/lib/media-framing.ts): posição + ampliação, uma para o celular e
+     outra a partir de 640px. `scale` (e não `transform`) para somar com os efeitos de hover que usam transform. */
+  .s-media.s-enq {
+    object-position: var(--enq-mx, 50%) var(--enq-my, 50%);
+    transform-origin: var(--enq-mx, 50%) var(--enq-my, 50%);
+    scale: var(--enq-mz, 1);
+  }
+  @media (min-width: 640px) {
+    .s-media.s-enq {
+      object-position: var(--enq-dx, 50%) var(--enq-dy, 50%);
+      transform-origin: var(--enq-dx, 50%) var(--enq-dy, 50%);
+      scale: var(--enq-dz, 1);
+    }
+  }
   /* Detalhe de câmera: ponto REC (decorativo). */
   .s-rec {
     display: inline-flex;

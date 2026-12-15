@@ -1,6 +1,7 @@
 import { revalidateTag } from "next/cache";
 import { logAudit } from "@/lib/audit";
-import { deleteMedia, findMediaUsage, getMediaById, toMediaValue, updateMediaAlt } from "@/server/media";
+import { deleteMedia, findMediaUsage, getMediaById, toMediaValue, updateMediaAlt, updateMediaFraming } from "@/server/media";
+import { mediaFramingSchema } from "@/lib/media-framing";
 import { SITE_TAG } from "@/server/site/cache";
 import { authorize, json } from "../guard";
 
@@ -11,24 +12,31 @@ async function parseId(context: Context): Promise<number | null> {
   return Number.isInteger(id) && id > 0 ? id : null;
 }
 
-/** Atualiza o texto alternativo. JSON: { alt }. */
+/** Atualiza o texto alternativo (JSON: { alt }) ou o enquadramento (JSON: { framing }; `null` volta ao padrão). */
 export async function PATCH(request: Request, context: Context) {
   const user = await authorize(request);
   if (user instanceof Response) return user;
   const id = await parseId(context);
   if (!id) return json({ error: "Arquivo não encontrado." }, 404);
 
-  let alt: unknown;
+  let body: { alt?: unknown; framing?: unknown } | null;
   try {
-    alt = (await request.json())?.alt;
+    body = await request.json();
   } catch {
     return json({ error: "Requisição inválida." }, 400);
   }
-  if (typeof alt !== "string") return json({ error: "Informe o texto alternativo." }, 400);
 
-  const row = await updateMediaAlt(id, alt);
+  let row;
+  if (body && "framing" in body) {
+    const framing = mediaFramingSchema.safeParse(body.framing ?? {});
+    if (!framing.success) return json({ error: "Enquadramento inválido." }, 400);
+    row = await updateMediaFraming(id, framing.data);
+  } else {
+    if (typeof body?.alt !== "string") return json({ error: "Informe o texto alternativo." }, 400);
+    row = await updateMediaAlt(id, body.alt);
+  }
   if (!row) return json({ error: "Arquivo não encontrado." }, 404);
-  // O texto alternativo aparece no site: renova o cache público na hora.
+  // Texto alternativo e enquadramento aparecem no site: renova o cache público na hora.
   if (row.visibility === "public") revalidateTag(SITE_TAG, { expire: 0 });
   return json({ media: toMediaValue(row) });
 }

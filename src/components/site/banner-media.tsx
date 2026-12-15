@@ -14,6 +14,7 @@
  */
 import { use, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { PublicImage } from "@/lib/media";
+import { framingVars } from "@/lib/media-framing";
 import type { BannerVideo, BannerViewport } from "@/lib/site/banners";
 import { BannerSlideContext } from "./banner-context";
 
@@ -98,6 +99,10 @@ export function BannerMedia({
   const main = forced ?? desktop ?? mobile;
   const small = !viewport && desktop && mobile ? mobile : null;
   const show = priority || near;
+  // enquadramento: o do celular vem da imagem que o celular mostra; o do computador, da que o computador mostra
+  const onMobile = viewport === "desktop" ? main : (mobile ?? desktop);
+  const onDesktop = viewport === "mobile" ? main : (desktop ?? mobile);
+  const framing = framingVars({ mobile: onMobile?.framing?.mobile, desktop: onDesktop?.framing?.desktop });
 
   return (
     <div className="s-banner__media" style={{ backgroundColor: main?.placeholderColor ?? undefined }}>
@@ -115,6 +120,7 @@ export function BannerMedia({
             loading={priority ? "eager" : "lazy"}
             fetchPriority={priority ? "high" : undefined}
             decoding="async"
+            style={framing}
           />
         </picture>
       ) : null}

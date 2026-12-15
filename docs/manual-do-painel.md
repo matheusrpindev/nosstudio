@@ -250,6 +250,17 @@ A abertura, as bios e a missão, visão e valores vieram do briefing de novembro
 
 Sem fotos, o site mostra um espaço com as iniciais. Só envie fotos reais.
 
+### Enquadrar uma foto (computador e celular)
+
+Depois de enviar uma imagem, o campo mostra o botão **Enquadrar**. Ele abre duas prévias, **Computador** e **Celular**:
+
+- **Arraste** a imagem dentro da prévia para escolher o que aparece (no teclado, as setas fazem o mesmo).
+- **Ampliar** aproxima a imagem (de 100% a 300%). **Centralizar** desfaz o ajuste daquela tela.
+- Cada tela tem o seu ajuste: dá para mostrar o rosto no celular e o cenário inteiro no computador.
+- Ao clicar em **Salvar enquadramento** o ajuste vale na hora, inclusive no site, se a imagem já estiver publicada.
+
+A foto não é cortada: o site só muda o ponto que mostra, então dá para refazer quando quiser, sem enviar de novo. Ao **Trocar** a foto, título, texto, ordem e link do item continuam como estavam; só o enquadramento volta ao centro, porque ele pertence à foto antiga. Nos **banners**, a imagem de computador tem o enquadramento do computador e a de celular o do celular; sem imagem de celular, a de computador ganha as duas prévias. Peça pronta (arte diagramada) e os pares antes/depois aparecem inteiros e não têm enquadramento.
+
 ### O que acontece com as fotos enviadas
 
 - Uma foto só fica acessível ao público **enquanto algum conteúdo publicado a usa**. Ao despublicar um depoimento, um projeto do portfólio ou um serviço, a foto dele sai do ar de verdade: quem guardou o link deixa de ver. Vocês, logados no painel, continuam vendo.

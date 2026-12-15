@@ -3,6 +3,7 @@
  * Upload/armazenamento: src/server/media. Entrega: rota /media/[...key].
  */
 import type { Media, MediaVariant } from "@/db/schema";
+import { parseMediaFraming, type MediaFraming } from "@/lib/media-framing";
 
 /** URL pública de um arquivo do storage. Arquivos privados exigem sessão (checado na rota). */
 export function mediaUrl(storageKey: string): string {
@@ -19,12 +20,16 @@ export type PublicImage = {
   /** Versões menores para `srcset`, da menor para a maior. */
   sources: { width: number; url: string }[];
   placeholderColor: string | null;
+  /** Enquadramento escolhido no painel (só existe quando foge do padrão). */
+  framing?: MediaFraming;
 };
 
 export function toPublicImage(row: Media | null | undefined): PublicImage | null {
   if (!row || row.visibility !== "public" || !row.mime.startsWith("image/") || !row.width || !row.height) return null;
   const variants: MediaVariant[] = Array.isArray(row.variants) ? row.variants : [];
+  const framing = parseMediaFraming(row.framing);
   return {
+    ...(framing ? { framing } : null),
     id: row.id,
     url: mediaUrl(row.storageKey),
     width: row.width,

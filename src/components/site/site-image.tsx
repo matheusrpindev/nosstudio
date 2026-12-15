@@ -4,7 +4,9 @@
  * isso não usamos next/image. Arquivo puro: serve em Server e Client Components.
  */
 import type { CSSProperties } from "react";
+import { cn } from "@/lib/cn";
 import { imageSrcSet, type PublicImage } from "@/lib/media";
+import { framingVars } from "@/lib/media-framing";
 
 type SiteImageProps = {
   image: PublicImage;
@@ -20,6 +22,8 @@ type SiteImageProps = {
 
 export function SiteImage({ image, alt, sizes = "100vw", priority = false, className, style }: SiteImageProps) {
   const srcSet = imageSrcSet(image);
+  // enquadramento do painel: só tem efeito onde a imagem é cortada pelo espaço (`.s-media`; ver site.css)
+  const framing = framingVars(image.framing);
   return (
     // eslint-disable-next-line @next/next/no-img-element -- as versões responsivas já vêm do pipeline de upload
     <img
@@ -32,8 +36,8 @@ export function SiteImage({ image, alt, sizes = "100vw", priority = false, class
       loading={priority ? "eager" : "lazy"}
       fetchPriority={priority ? "high" : undefined}
       decoding="async"
-      className={className}
-      style={{ backgroundColor: image.placeholderColor ?? undefined, ...style }}
+      className={framing ? cn(className, "s-enq") : className}
+      style={{ backgroundColor: image.placeholderColor ?? undefined, ...framing, ...style }}
     />
   );
 }

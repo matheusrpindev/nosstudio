@@ -63,6 +63,7 @@ import {
 } from "@/lib/domain";
 import type { AgendaReminderChannel } from "@/lib/domain";
 import type { Recurrence } from "@/lib/agenda/recurrence";
+import type { MediaFraming } from "@/lib/media-framing";
 import type { PermissionOverrides } from "@/lib/permissions/matrix";
 
 // ------------------------------------------------------------------ helpers
@@ -264,6 +265,8 @@ export const media = sqliteTable(
     variants: text("variants", { mode: "json" }).$type<MediaVariant[]>().notNull().default([]),
     /** Cor dominante/placeholder (hex) para evitar "pulo" de layout. */
     placeholderColor: text("placeholder_color"),
+    /** Enquadramento (posição + ampliação) por aparelho; não corta o arquivo. Ver `src/lib/media-framing.ts`. */
+    framing: text("framing", { mode: "json" }).$type<MediaFraming | null>(),
     uploadedBy: integer("uploaded_by").references(() => users.id, { onDelete: "set null" }),
     createdAt: createdAt(),
   },

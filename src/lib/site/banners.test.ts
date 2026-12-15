@@ -45,7 +45,7 @@ describe("endereço final do botão de um banner", () => {
 });
 
 const file = (id: number): Media =>
-  ({ id, storageKey: `pub/2026/11/${String(id).padStart(24, "0")}.webp`, visibility: "public", mime: "image/webp", originalName: "arte.jpg", size: 1000, width: 1920, height: 800, alt: "", variants: [], placeholderColor: "#3b1f8e", uploadedBy: null, createdAt: new Date(0) }) as Media;
+  ({ id, storageKey: `pub/2026/11/${String(id).padStart(24, "0")}.webp`, visibility: "public", mime: "image/webp", originalName: "arte.jpg", size: 1000, width: 1920, height: 800, alt: "", variants: [], placeholderColor: "#3b1f8e", framing: null, uploadedBy: null, createdAt: new Date(0) }) as Media;
 const record = (over: Partial<BannerRecord> = {}): BannerRecord => ({
   id: 7,
   layout: "tipografico",

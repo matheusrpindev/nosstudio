@@ -407,6 +407,12 @@
     height: 100%;
     object-fit: cover;
   }
+  /* enquadramento do painel: celular por padrão, computador a partir de 640px (seção 6) */
+  .s-banner__media img {
+    object-position: var(--enq-mx, 50%) var(--enq-my, 50%);
+    transform-origin: var(--enq-mx, 50%) var(--enq-my, 50%);
+    scale: var(--enq-mz, 1);
+  }
   .s-banner__video {
     opacity: 0;
     transition: opacity 0.6s;
@@ -476,6 +482,9 @@
   }
   .s-banner[data-layout="peca"] .s-banner__media img {
     object-fit: contain;
+    /* a arte pronta aparece inteira: sem enquadramento */
+    object-position: center !important;
+    scale: none !important;
   }
   a.s-banner__piece:focus-visible {
     outline: 3px solid var(--color-lima);
@@ -487,6 +496,11 @@
   @container banners (min-width: 640px) {
     .s-banner {
       min-height: min(41.6667cqi, 50rem);
+    }
+    .s-banner__media img {
+      object-position: var(--enq-dx, 50%) var(--enq-dy, 50%);
+      transform-origin: var(--enq-dx, 50%) var(--enq-dy, 50%);
+      scale: var(--enq-dz, 1);
     }
     .s-banner__in {
       display: grid;

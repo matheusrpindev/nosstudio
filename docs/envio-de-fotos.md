@@ -55,3 +55,15 @@ Painel num navegador de verdade (Chromium), contra um armazenamento simulado tã
 **Não testado:** iPhone e Android reais, Safari, e HEIC saído direto de um iPhone (as amostras de câmera e iPhone
 foram geradas por programa; as HEIC reais vieram de repositórios públicos). No Safari, a redução no navegador
 segue outro caminho de código que só pode ser conferido no aparelho.
+
+## Enquadramento (briefing de 14/12, item 03)
+
+Cada imagem guarda, além do arquivo, um enquadramento por aparelho: posição (0 a 100 em cada eixo) e ampliação (1× a
+3×), em `media.framing`. O painel edita pelo botão **Enquadrar** do campo de imagem, com uma prévia de computador e
+outra de celular; o site aplica com CSS (`object-position` + `scale`), sem gerar outro arquivo. Trocar a foto não
+mexe em título, texto, ordem ou link (o formulário guarda só o id da imagem).
+
+Testado no Chromium com o servidor local: em um serviço (arrastar, ampliar, setas do teclado, salvar; a página
+pública mostrou `2% 45,5%` com 1,5× no computador e `30% 47%` com 2× no celular) e em um banner com imagem de fundo
+(prévias 12:5 e 4:5; a prévia do painel alternou entre os dois enquadramentos). **Não testado:** toque em celular
+real e Safari. As galerias (várias fotos) ainda não têm enquadramento por foto.

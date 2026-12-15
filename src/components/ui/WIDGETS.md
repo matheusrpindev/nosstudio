@@ -223,6 +223,14 @@ tamanho e link para abrir (`url?inline=1` para PDF/imagem), que só funciona com
 fundo dos banners). `ImageField` aceita `altField={false}` para esconder o campo de texto alternativo quando o
 formulário em volta já tem o seu.
 
+**Enquadramento.** Toda imagem do `ImageField` ganha o botão **Enquadrar**: um diálogo com a prévia do computador e
+a do celular, onde se arrasta a imagem e se amplia (1× a 3×), cada aparelho com o seu ajuste. Não corta o arquivo:
+grava posição e ampliação na própria mídia (`media.framing`, regras em `src/lib/media-framing.ts`) pelo `PATCH
+/painel/api/media/[id]`, na hora, como o texto alternativo. As prévias usam `aspect`; para proporções diferentes por
+aparelho passe `framing={{ desktop: "12/5", mobile: "4/5" }}` (só uma chave = só aquele aparelho) e, para imagem que
+o site mostra inteira (antes/depois, arte pronta), `framing={false}`. No site quem aplica é o `<SiteImage>` (classe
+`.s-enq` sobre `.s-media`) e a mídia do banner; trocar a foto zera o enquadramento, porque ele é do arquivo.
+
 ```tsx
 // página (server)
 const [cover, gallery, contract] = await Promise.all([getMediaValue(p.coverId), getMediaValues(p.galleryIds), getMediaValue(p.contractId)]);

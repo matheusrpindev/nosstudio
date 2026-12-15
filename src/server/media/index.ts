@@ -25,6 +25,7 @@ import {
 } from "@/db/schema";
 import type { MediaVisibility } from "@/lib/domain";
 import { mediaUrl } from "@/lib/media";
+import { parseMediaFraming, type MediaFraming } from "@/lib/media-framing";
 import { FOOTER_EXPERIENCE_KEY } from "@/lib/site/footer-experience";
 import { checkVideo, FILE_MAX_BYTES, MediaError, processImage, sanitizeFileName, sniffFile } from "./process";
 import { storage } from "./storage";
@@ -42,6 +43,7 @@ export type MediaValue = {
   height: number | null;
   alt: string;
   visibility: MediaVisibility;
+  framing: MediaFraming | null;
 };
 
 export function toMediaValue(row: Media): MediaValue {
@@ -55,6 +57,7 @@ export function toMediaValue(row: Media): MediaValue {
     height: row.height,
     alt: row.alt,
     visibility: row.visibility,
+    framing: parseMediaFraming(row.framing),
   };
 }
 
@@ -188,6 +191,12 @@ export async function getMediaValue(id: number | null | undefined): Promise<Medi
 
 export async function updateMediaAlt(id: number, alt: string): Promise<Media | null> {
   const [row] = await db.update(media).set({ alt: alt.trim().slice(0, 300) }).where(eq(media.id, id)).returning();
+  return row ?? null;
+}
+
+/** Grava o enquadramento (já validado por `mediaFramingSchema`); `null` volta ao padrão. */
+export async function updateMediaFraming(id: number, framing: MediaFraming | null): Promise<Media | null> {
+  const [row] = await db.update(media).set({ framing }).where(eq(media.id, id)).returning();
   return row ?? null;
 }
 

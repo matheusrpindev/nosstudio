@@ -41,6 +41,7 @@ export function BeforeAfterField({ defaultValue }: { defaultValue: BeforeAfterDe
             name={`_antes-${index}`}
             label={`Par ${index + 1} · Antes`}
             aspect="4/3"
+            framing={false}
             defaultValue={item.beforeMediaId ? (saved.get(item.beforeMediaId) ?? null) : null}
             onChange={(media) => update({ beforeMediaId: media?.id ?? null })}
           />
@@ -48,6 +49,7 @@ export function BeforeAfterField({ defaultValue }: { defaultValue: BeforeAfterDe
             name={`_depois-${index}`}
             label={`Par ${index + 1} · Depois`}
             aspect="4/3"
+            framing={false}
             defaultValue={item.afterMediaId ? (saved.get(item.afterMediaId) ?? null) : null}
             onChange={(media) => update({ afterMediaId: media?.id ?? null })}
           />

@@ -59,7 +59,7 @@ const COLOR_MOTIF: Record<BrandColor, string> = {
 /** Mídia do campo de upload → imagem pronta para o componente do site. */
 function toImage(media: MediaValue | null): PublicImage | null {
   if (!media || !media.mime.startsWith("image/") || !media.width || !media.height) return null;
-  return { id: media.id, url: media.url, width: media.width, height: media.height, alt: media.alt, sources: [], placeholderColor: null };
+  return { id: media.id, url: media.url, width: media.width, height: media.height, alt: media.alt, sources: [], placeholderColor: null, ...(media.framing ? { framing: media.framing } : null) };
 }
 
 function ColorSwatches({ name, label, hint, value, onChange }: { name: string; label: string; hint?: ReactNode; value: BrandColor; onChange: (color: BrandColor) => void }) {
@@ -215,6 +215,7 @@ export function BannerForm({
             name="desktopMediaId"
             label={layout === "midia" ? "Imagem — computador" : "Arte — computador"}
             aspect="12/5"
+            framing={layout === "midia" ? (mobile ? { desktop: "12/5" } : { desktop: "12/5", mobile: "4/5" }) : false}
             altField={false}
             defaultValue={initial.desktop}
             onChange={setDesktop}
@@ -224,6 +225,7 @@ export function BannerForm({
             name="mobileMediaId"
             label={layout === "midia" ? "Imagem — celular" : "Arte — celular"}
             aspect="4/5"
+            framing={layout === "midia" ? { mobile: "4/5" } : false}
             altField={false}
             defaultValue={initial.mobile}
             onChange={setMobile}
