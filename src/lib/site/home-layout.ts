@@ -26,6 +26,9 @@ export const HOME_SECTION_IDS = [
   "depoimentos",
   "faq",
   "formulario",
+  // Home enxuta (briefing de 14/12): versões curtas de "serviços" e "formulário". Nascem desligadas.
+  "atalhos",
+  "chamada",
 ] as const;
 export type HomeSectionId = (typeof HOME_SECTION_IDS)[number];
 
@@ -93,9 +96,26 @@ export const HOME_SECTION_INFO: Record<HomeSectionId, { label: string; descripti
     description: "Chamada final com o formulário e os canais de contato.",
     editHref: "/painel/site/textos/home#bloco-fechamento",
   },
+  atalhos: {
+    label: "Atalhos dos serviços (faixa curta)",
+    description: "Só os nomes dos serviços publicados, cada um levando à sua página. Versão curta de \"Serviços\".",
+    editHref: "/painel/site/servicos",
+  },
+  chamada: {
+    label: "Chamada de contato (faixa curta)",
+    description: "A pergunta do fechamento e um botão para o Contato, sem o formulário. Versão curta de \"Formulário\".",
+    editHref: "/painel/site/textos/home#bloco-fechamento",
+  },
 };
 
-export const defaultHomeLayout: HomeLayout = HOME_SECTION_IDS.map((id) => ({ id, visible: true }));
+/**
+ * Seções que nascem DESLIGADAS: os blocos curtos da home enxuta. Num banco que já tinha a ordem salva, elas entram
+ * desligadas também — publicar o código não muda a página inicial de ninguém.
+ */
+export const HOME_SECTIONS_OFF_BY_DEFAULT: readonly HomeSectionId[] = ["atalhos", "chamada"];
+const startsVisible = (id: HomeSectionId) => !HOME_SECTIONS_OFF_BY_DEFAULT.includes(id);
+
+export const defaultHomeLayout: HomeLayout = HOME_SECTION_IDS.map((id) => ({ id, visible: startsVisible(id) }));
 
 const storedSchema = z.array(z.object({ id: z.string(), visible: z.boolean() })).max(60);
 const isSectionId = (value: string): value is HomeSectionId => (HOME_SECTION_IDS as readonly string[]).includes(value);
@@ -104,7 +124,7 @@ const isSectionId = (value: string): value is HomeSectionId => (HOME_SECTION_IDS
  * Valor salvo (possivelmente antigo, incompleto ou corrompido) → lista válida com TODAS as seções, uma vez cada.
  * - ids desconhecidos (seção removida do código) e repetidos são descartados;
  * - seções que não existiam quando a ordem foi salva entram logo depois da vizinha anterior da ordem padrão
- *   (ou no início, se nenhuma anterior existir), visíveis.
+ *   (ou no início, se nenhuma anterior existir), visíveis — menos as de `HOME_SECTIONS_OFF_BY_DEFAULT`.
  */
 export function resolveHomeLayout(stored: unknown): HomeLayout {
   const parsed = storedSchema.safeParse(stored);
@@ -121,7 +141,7 @@ export function resolveHomeLayout(stored: unknown): HomeLayout {
       .reverse()
       .find((candidate) => result.some((item) => item.id === candidate));
     const at = previous ? result.findIndex((item) => item.id === previous) + 1 : 0;
-    result.splice(at, 0, { id, visible: true });
+    result.splice(at, 0, { id, visible: startsVisible(id) });
   });
   return result;
 }
@@ -163,11 +183,23 @@ export function visibleHomeSections(layout: HomeLayout): HomeSectionId[] {
 
 /** A ordem e a visibilidade são as padrão (nada foi mudado)? */
 export function isDefaultHomeLayout(layout: HomeLayout): boolean {
-  return layout.length === defaultHomeLayout.length && layout.every((item, i) => item.id === defaultHomeLayout[i].id && item.visible);
+  return layout.length === defaultHomeLayout.length && layout.every((item, i) => item.id === defaultHomeLayout[i].id && item.visible === defaultHomeLayout[i].visible);
 }
 
 export function isHomeSectionId(value: unknown): value is HomeSectionId {
   return typeof value === "string" && isSectionId(value);
+}
+
+/**
+ * Home enxuta com atalhos (briefing de 14/12): topo, a faixa de atalhos dos serviços, a chamada de contato e o
+ * rodapé — o resto desligado, mantendo a ordem.
+ */
+export function leanHomeLayout(layout: HomeLayout): HomeLayout {
+  return layout.map((item) => ({ ...item, visible: HOME_SECTIONS_OFF_BY_DEFAULT.includes(item.id) }));
+}
+
+export function isLeanHomeLayout(layout: HomeLayout): boolean {
+  return layout.every((item) => item.visible === HOME_SECTIONS_OFF_BY_DEFAULT.includes(item.id));
 }
 
 /** Versão curta (briefing de 14/12): só topo e rodapé — todas as seções desligadas, mantendo a ordem. */

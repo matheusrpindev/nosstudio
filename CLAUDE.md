@@ -158,6 +158,8 @@ scripts/                    migrate.ts, seed.ts, create-user.ts
 - Serviços: cada serviço publicado tem página própria (`/servicos/[slug]`). Benefícios, FAQ do serviço e trabalhos
   relacionados nascem vazios e só renderizam quando preenchidos no painel.
 - Página inicial: a ordem e a visibilidade das seções vêm de `getHomeLayout()` (Editar site › Página inicial).
+  As faixas curtas `atalhos` (nomes dos serviços) e `chamada` (pergunta + botão, sem formulário) nascem DESLIGADAS
+  (`HOME_SECTIONS_OFF_BY_DEFAULT`): seção nova que não deve aparecer sozinha em produção entra nessa lista.
   "Versão curta" (só topo e rodapé) = todas as seções desligadas, com a página anterior guardada em
   `homeLayoutBackup` para restaurar; os conteúdos vivem também nas páginas internas (diferenciais em /sobre, dúvidas
   em /contato) e âncora antiga de seção desligada é desviada por `HOME_ANCHOR_DESTINATIONS` (`<HomeAnchorRedirect>`).

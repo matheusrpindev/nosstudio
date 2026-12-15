@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { ContactChannels, FaqAccordion, ServicePanels, StatementBanner, Steps, type ContactChannel } from "@/components/site/blocks";
 import { SiteButtonLink, SiteLink } from "@/components/site/button";
@@ -14,7 +15,7 @@ import { PortfolioGrid, TestimonialGrid } from "@/components/site/showcase";
 import { displayRole, pad2, paragraphs, sectionCounter, splitStatement } from "@/components/site/text";
 import { instagramLink, whatsAppLink } from "@/lib/format";
 import { visibleHomeSections, type HomeSectionId } from "@/lib/site/home-layout";
-import { SITE_PATHS } from "@/lib/site/paths";
+import { servicePath, SITE_PATHS } from "@/lib/site/paths";
 import { homeFeaturedProjects } from "@/lib/site/portfolio";
 import { buildMetadata } from "@/lib/site/seo";
 import {
@@ -334,6 +335,64 @@ export default async function HomePage() {
       </Section>
     ),
   };
+
+  // Atalhos (home enxuta): só os nomes dos serviços, cada um levando à sua página
+  if (services.length > 0) {
+    blocks.atalhos = {
+      endsInColor: false,
+      render: ({ number, afterColor }) => (
+        <Section id="atalhos" number={number} label={home.highlights.eyebrow} labelledBy="atalhos-titulo" spaceTop={afterColor ? "lg" : "none"} className="s-shortcuts">
+          <h2 id="atalhos-titulo" className="s-shortcuts__sr">
+            {home.highlights.title || home.highlights.eyebrow}
+          </h2>
+          <ol className="s-shortcuts__list">
+            {services.map((service, i) => (
+              <li key={service.id} {...revealProps(i % 3)}>
+                <Link href={servicePath(service.slug)} className="s-shortcuts__link">
+                  <span className="s-shortcuts__n" aria-hidden="true">
+                    {pad2(i + 1)}
+                  </span>
+                  <span className="s-shortcuts__title">{service.title}</span>
+                </Link>
+              </li>
+            ))}
+          </ol>
+          <div className="s-shortcuts__foot">
+            <SiteLink href={home.highlights.cta.href}>{home.highlights.cta.label}</SiteLink>
+          </div>
+        </Section>
+      ),
+    };
+  }
+
+  // Chamada (home enxuta): a pergunta do fechamento e os botões, sem o formulário — faixa roxa
+  if (home.closing.question || home.closing.cta.label) {
+    blocks.chamada = {
+      endsInColor: true,
+      render: ({ number }) => (
+        <Section id="chamada" tone="roxo" number={number} label={contactPage.eyebrow} labelledBy="chamada-titulo" className="s-callout">
+          <div className="s-callout__grid">
+            <div>
+              <Display id="chamada-titulo" className="s-callout__title">
+                {home.closing.question}
+              </Display>
+              {closingLead ? <p className="s-callout__lead">{closingLead}</p> : null}
+            </div>
+            <div className="s-callout__actions">
+              <SiteButtonLink href={home.closing.cta.href}>
+                {home.closing.cta.label}
+              </SiteButtonLink>
+              {whatsapp ? (
+                <SiteLink href={whatsapp} data-track="whatsapp:home-chamada">
+                  {contactPage.whatsappLabel}
+                </SiteLink>
+              ) : null}
+            </div>
+          </div>
+        </Section>
+      ),
+    };
+  }
 
   // ---- monta na ordem configurada, pulando o que está desligado ou sem conteúdo
   const next = sectionCounter();

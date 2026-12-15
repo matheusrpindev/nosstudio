@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   defaultHomeLayout,
   HOME_SECTION_IDS,
+  HOME_SECTIONS_OFF_BY_DEFAULT,
   HOME_SECTION_INFO,
   isDefaultHomeLayout,
   moveHomeSection,
@@ -28,8 +29,11 @@ describe("ordem e visibilidade das seções da página inicial", () => {
       "depoimentos",
       "faq",
       "formulario",
+      "atalhos",
+      "chamada",
     ]);
-    expect(defaultHomeLayout.every((item) => item.visible)).toBe(true);
+    // tudo ligado, menos os dois blocos curtos da home enxuta
+    expect(visibleHomeSections(defaultHomeLayout)).toEqual(HOME_SECTION_IDS.filter((id) => !HOME_SECTIONS_OFF_BY_DEFAULT.includes(id)));
     expect(isDefaultHomeLayout(defaultHomeLayout)).toBe(true);
     // toda seção tem rótulo e destino de edição no painel
     for (const id of HOME_SECTION_IDS) {
@@ -81,7 +85,10 @@ describe("ordem e visibilidade das seções da página inicial", () => {
       { id: "formulario", visible: true },
     ];
     const layout = resolveHomeLayout(saved);
-    expect(ids(layout)).toEqual(["planos", "avulsos", "servicos", "portfolio", "diferenciais", "fundadores", "processo", "eventos", "depoimentos", "faq", "formulario"]);
+    expect(ids(layout)).toEqual(["planos", "avulsos", "servicos", "portfolio", "diferenciais", "fundadores", "processo", "eventos", "depoimentos", "faq", "formulario", "atalhos", "chamada"]);
+    // os blocos curtos da home enxuta entram DESLIGADOS (publicar o código não muda a home de quem já salvou)
+    expect(layout.find((item) => item.id === "atalhos")?.visible).toBe(false);
+    expect(layout.find((item) => item.id === "chamada")?.visible).toBe(false);
     expect(layout.find((item) => item.id === "diferenciais")?.visible).toBe(true);
     expect(layout.find((item) => item.id === "servicos")?.visible).toBe(false);
     // sem nenhuma vizinha anterior salva, a seção nova vai para o início
@@ -93,7 +100,7 @@ describe("ordem e visibilidade das seções da página inicial", () => {
     expect(ids(down).slice(0, 3)).toEqual(["portfolio", "servicos", "diferenciais"]);
     expect(ids(moveHomeSection(down, "servicos", "up"))).toEqual(ids(defaultHomeLayout));
     expect(moveHomeSection(defaultHomeLayout, "servicos", "up")).toBe(defaultHomeLayout);
-    expect(moveHomeSection(defaultHomeLayout, "formulario", "down")).toBe(defaultHomeLayout);
+    expect(moveHomeSection(defaultHomeLayout, "chamada", "down")).toBe(defaultHomeLayout);
     // não altera a lista original
     expect(ids(defaultHomeLayout)[0]).toBe("servicos");
   });
@@ -102,7 +109,7 @@ describe("ordem e visibilidade das seções da página inicial", () => {
     const hidden = setHomeSectionVisible(defaultHomeLayout, "processo", false);
     expect(visibleHomeSections(hidden)).not.toContain("processo");
     expect(ids(hidden)).toEqual(ids(defaultHomeLayout));
-    expect(visibleHomeSections(setHomeSectionVisible(hidden, "processo", true))).toEqual([...HOME_SECTION_IDS]);
+    expect(visibleHomeSections(setHomeSectionVisible(hidden, "processo", true))).toEqual(visibleHomeSections(defaultHomeLayout));
     expect(defaultHomeLayout.find((item) => item.id === "processo")?.visible).toBe(true);
   });
 
@@ -113,12 +120,24 @@ describe("ordem e visibilidade das seções da página inicial", () => {
     expect(next).toHaveLength(HOME_SECTION_IDS.length);
     expect(next.find((item) => item.id === "eventos")?.visible).toBe(false);
     // as que não vieram na lista continuam, na ordem em que estavam
-    expect(ids(next).slice(3)).toEqual(["portfolio", "diferenciais", "fundadores", "processo", "planos", "avulsos", "depoimentos", "faq"]);
+    expect(ids(next).slice(3)).toEqual(["portfolio", "diferenciais", "fundadores", "processo", "planos", "avulsos", "depoimentos", "faq", "atalhos", "chamada"]);
   });
 
   it("o que foi salvo passa de novo pelo resolve sem mudar (ida e volta)", () => {
     const layout = setHomeSectionVisible(moveHomeSection(defaultHomeLayout, "eventos", "up"), "avulsos", false);
     expect(resolveHomeLayout(JSON.parse(JSON.stringify(layout)))).toEqual(layout);
+  });
+});
+
+describe("home enxuta com atalhos", () => {
+  it("liga só os atalhos e a chamada, mantendo a ordem", async () => {
+    const { defaultHomeLayout, isLeanHomeLayout, isShortHomeLayout, leanHomeLayout, visibleHomeSections } = await import("./home-layout");
+    const lean = leanHomeLayout(defaultHomeLayout);
+    expect(visibleHomeSections(lean)).toEqual(["atalhos", "chamada"]);
+    expect(lean.map((item) => item.id)).toEqual(defaultHomeLayout.map((item) => item.id));
+    expect(isLeanHomeLayout(lean)).toBe(true);
+    expect(isLeanHomeLayout(defaultHomeLayout)).toBe(false);
+    expect(isShortHomeLayout(lean)).toBe(false);
   });
 });
 
@@ -130,7 +149,7 @@ describe("versão curta", () => {
     expect(short.map((item) => item.id)).toEqual(custom.map((item) => item.id));
     expect(isShortHomeLayout(short)).toBe(true);
     expect(isShortHomeLayout(custom)).toBe(false);
-    expect(custom.every((item) => item.visible)).toBe(true); // não altera a lista original (é ela que fica guardada)
+    expect(custom).toEqual(moveHomeSection(defaultHomeLayout, "faq", "up")); // não altera a lista original (é ela que fica guardada)
   });
 
   it("toda âncora antiga aponta para uma página interna", async () => {

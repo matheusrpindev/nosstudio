@@ -3078,6 +3078,95 @@
     }
   }
 
+  /* ---------- 22a. Home enxuta: atalhos dos serviços e chamada de contato ---- */
+  /* Atalhos: os serviços em linhas curtas (3 colunas no computador) — cada nome leva à página do serviço. */
+  .s-shortcuts__sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .s-shortcuts__list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--s-gutter);
+    margin-top: 1.25rem;
+  }
+  .s-shortcuts__link {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    min-height: 3rem;
+    padding: 0.75rem 0;
+    border-top: 1px solid var(--s-line-strong);
+    text-decoration: none;
+    transition: color 0.25s;
+  }
+  .s-shortcuts__n {
+    flex: none;
+    white-space: nowrap;
+    font-size: var(--s-fs-meta);
+    font-weight: 700;
+    color: var(--s-idx);
+    font-variant-numeric: tabular-nums;
+  }
+  .s-shortcuts__title {
+    font-size: clamp(0.9375rem, 0.85rem + 0.6vw, 1.375rem);
+    font-weight: 800;
+    line-height: 1.15;
+    letter-spacing: -0.03em;
+    text-wrap: balance;
+    background: linear-gradient(var(--s-mark-bg), var(--s-mark-bg)) no-repeat 0 100% / 0 0.5em;
+    transition: background-size 0.3s var(--s-ease);
+  }
+  .s-shortcuts__link:hover .s-shortcuts__title,
+  .s-shortcuts__link:focus-visible .s-shortcuts__title {
+    background-size: 100% 0.5em;
+  }
+  .s-shortcuts__foot {
+    margin-top: 1.25rem;
+  }
+  .s-shortcuts {
+    padding-bottom: clamp(2.5rem, 2rem + 3vw, 4rem);
+  }
+  @media (min-width: 1024px) {
+    .s-shortcuts__list {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .s-shortcuts__link {
+      padding: 1rem 0;
+    }
+  }
+  /* Chamada: a pergunta e os botões lado a lado; faixa baixa (sem formulário). */
+  .s-callout {
+    padding-block: clamp(2.5rem, 2rem + 3vw, 4rem);
+  }
+  .s-callout__grid {
+    display: grid;
+    gap: 1.75rem;
+    margin-top: 1.5rem;
+  }
+  .s-callout__lead {
+    margin-top: 0.75rem;
+    max-width: 34rem;
+    color: var(--s-fg-2);
+  }
+  .s-callout__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem 1.75rem;
+  }
+  @media (min-width: 1024px) {
+    .s-callout__grid {
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: end;
+      column-gap: var(--s-gutter);
+    }
+  }
+
   /* ---------- 22b. Blocos do briefing v2 ---------------------------------- */
   /* Índice de serviços (home e "outros serviços"): uma linha por serviço; a linha inteira é o link e, no
      hover/foco, vira um campo roxo — o "olhar" passando pela lista. */

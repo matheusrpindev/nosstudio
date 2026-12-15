@@ -52,5 +52,10 @@ export async function getHomeSectionStatus(): Promise<Record<HomeSectionId, Home
       ? empty("As perguntas frequentes estão desligadas em Textos → Páginas visíveis.")
       : when(n(faqCount) > 0, "Nenhuma pergunta publicada (com resposta) marcada para a página inicial."),
     formulario: ok,
+    atalhos: when(n(svc) > 0, "Nenhum serviço publicado. Publique um serviço em Editar site → Serviços."),
+    chamada: when(
+      home.closing.question.trim() !== "" || home.closing.cta.label.trim() !== "",
+      "Sem a pergunta nem o botão do fechamento (Textos → Página inicial → Fechamento).",
+    ),
   };
 }
