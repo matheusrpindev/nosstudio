@@ -30,7 +30,7 @@ Font.register({
 // Sem hifenização automática (as regras embutidas são do inglês).
 Font.registerHyphenationCallback((word) => [word]);
 
-const C = {
+export const C = {
   roxo: "#3B1F8E",
   lima: "#C6F432",
   lavanda: "#CFC6FF",
@@ -123,7 +123,7 @@ const s = StyleSheet.create({
 });
 
 // ------------------------------------------------------------------- marca
-function LogoSvg({ variant, width, letters, accent, text, frame }: { variant: LogoVariant; width: number; letters: string; accent: string; text?: string; frame?: string }) {
+export function LogoSvg({ variant, width, letters, accent, text, frame }: { variant: LogoVariant; width: number; letters: string; accent: string; text?: string; frame?: string }) {
   const shape = LOGO_SHAPES[variant];
   return (
     <Svg width={width} height={(width * shape.height) / shape.width} viewBox={`0 0 ${shape.width} ${shape.height}`}>
@@ -136,7 +136,7 @@ function LogoSvg({ variant, width, letters, accent, text, frame }: { variant: Lo
 }
 
 /** Cantoneiras de visor nos quatro cantos da página (motivo do logo). */
-function ViewfinderCorners({ inset, size, color }: { inset: number; size: number; color: string }) {
+export function ViewfinderCorners({ inset, size, color }: { inset: number; size: number; color: string }) {
   const r = 9;
   const d = `M1 ${size}V${r + 1}Q1 1 ${r + 1} 1H${size}`;
   const corner = (style: object, rotate: number) => (
@@ -178,7 +178,7 @@ function inline(text: string): ReactNode[] {
 }
 
 /** Texto digitado no painel: parágrafos separados por linha em branco, listas com "- " e **negrito**. */
-function RichText({ children, muted }: { children: string; muted?: boolean }) {
+export function RichText({ children, muted }: { children: string; muted?: boolean }) {
   const blocks = children
     .replace(/\r/g, "")
     .split(/\n{2,}/)

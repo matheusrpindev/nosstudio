@@ -205,6 +205,49 @@ export function deliveryWhatsAppMessage(delivery: Pick<Delivery, "title" | "gree
   return `${opening}\n\nPreparamos uma página com tudo o que você precisa:\n${url}\n\nQualquer dúvida, é só chamar.`;
 }
 
+// ---------------------------------------------------------------------- PDF
+/**
+ * O que o PDF da entrega mostra. Sai da visão pública (`toPublicDelivery`), e de propósito leva só os NOMES
+ * dos materiais: o único endereço do PDF é o da página da entrega. Assim, revogar ou deixar a página vencer
+ * também "desliga" o PDF que já foi enviado — ele nunca aponta direto para o Drive nem para um arquivo.
+ */
+export type DeliveryPdfData = {
+  greeting: string;
+  title: string;
+  /** Textos da página, na ordem (mensagem pessoal, convite, agradecimento…). */
+  blocks: { title: string; text: string }[];
+  /** Nomes dos materiais que a pessoa encontra na página. */
+  materials: string[];
+  signature: string;
+  url: string;
+  /** Validade (YYYY-MM-DD) ou null. */
+  expiresAt: string | null;
+};
+
+export function toDeliveryPdfData(publicDelivery: PublicDelivery, url: string, expiresAt: string | null): DeliveryPdfData {
+  return {
+    greeting: publicDelivery.greeting,
+    title: publicDelivery.title,
+    blocks: publicDelivery.blocks.map((block) => ({ title: block.title, text: block.text })),
+    materials: [publicDelivery.primary, ...publicDelivery.items].filter((item) => item !== null).map((item) => item.label),
+    signature: publicDelivery.signature,
+    url,
+    expiresAt,
+  };
+}
+
+/** Nome do arquivo do PDF: `entrega-reels-de-dezembro.pdf`. */
+export function deliveryPdfFileName(name: string): string {
+  const slug = name
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-zA-Z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 50)
+    .toLowerCase();
+  return `entrega${slug ? `-${slug}` : ""}.pdf`;
+}
+
 // ---------------------------------------------------------------- avaliação
 export const deliveryFeedbackSchema = z.object({
   rating: z.number().int().min(1).max(5),

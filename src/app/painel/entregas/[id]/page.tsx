@@ -185,7 +185,7 @@ export default async function DeliveryPage({ params }: { params: Promise<{ id: s
 
           <Card as="section" aria-labelledby="link-titulo" className="space-y-4">
             <CardHeader id="link-titulo" title="Link da entrega" description={live ? "Envie só para o cliente: quem tiver o link abre a página." : "O link só abre para o cliente depois de publicar. Logado no painel, você vê a prévia."} />
-            <LinkTools url={url} whatsappHref={whatsappHref} live={live} />
+            <LinkTools url={url} whatsappHref={whatsappHref} pdfHref={`/painel/entregas/${delivery.id}/pdf`} live={live} />
             {canShare ? (
               <ConfirmDialog
                 trigger={<Button variant="ghost">Trocar o link</Button>}

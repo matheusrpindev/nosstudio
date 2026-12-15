@@ -1,7 +1,7 @@
 "use client";
 
 /** Campos de lista do formulário de entrega (blocos de texto e materiais) e as ferramentas do link. */
-import { Check, Copy, MessageCircle } from "lucide-react";
+import { Check, Copy, FileDown, MessageCircle } from "lucide-react";
 import { useState } from "react";
 import type { DeliveryBlock, DeliveryItem } from "@/db/schema";
 import { Button, ButtonLink } from "@/components/ui/button";
@@ -79,7 +79,7 @@ export function ItemsField({ defaultValue }: { defaultValue: DeliveryItem[] }) {
 }
 
 /** Copiar o link e abrir a mensagem pronta no WhatsApp. */
-export function LinkTools({ url, whatsappHref, live }: { url: string; whatsappHref: string; live: boolean }) {
+export function LinkTools({ url, whatsappHref, pdfHref, live }: { url: string; whatsappHref: string; pdfHref: string; live: boolean }) {
   const [copied, setCopied] = useState(false);
   async function copy() {
     try {
@@ -104,6 +104,9 @@ export function LinkTools({ url, whatsappHref, live }: { url: string; whatsappHr
             Enviar por WhatsApp
           </ButtonLink>
         ) : null}
+        <ButtonLink href={pdfHref} download variant="secondary" icon={<FileDown />}>
+          Baixar PDF com o link
+        </ButtonLink>
       </div>
     </div>
   );

@@ -1,4 +1,4 @@
-import { CalendarPlus, FileJson, FilePlus2, FolderPlus, ListPlus, MessageCircle, Pencil, Trash2, Wallet } from "lucide-react";
+import { CalendarPlus, FileJson, FilePlus2, FolderPlus, Gift, ListPlus, MessageCircle, Pencil, Trash2, Wallet } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -24,6 +24,8 @@ import {
   CONTACT_SOURCE_LABELS,
   CONTRACT_KIND_LABELS,
   CONTRACT_STATUS_LABELS,
+  DELIVERY_STATUS_LABELS,
+  DELIVERY_TEMPLATE_LABELS,
   INTERACTION_KIND_LABELS,
   INTERACTION_KINDS,
   PROJECT_STAGE_LABELS,
@@ -32,6 +34,9 @@ import {
   TASK_PRIORITY_LABELS,
 } from "@/lib/domain";
 import { formatPhone, mailtoHref, whatsAppLink } from "@/lib/format";
+import { effectiveDeliveryStatus } from "@/lib/deliveries";
+import { listClientDeliveries, type DeliveryListItem } from "@/server/deliveries/admin";
+import { DELIVERY_STATUS_TONES } from "../../entregas/ui";
 import { formatDocument, getClient, getClientRelated, listInteractions, type ClientRelated } from "@/server/clients/admin";
 import { describeRemaining, getClientFootprint } from "@/server/clients/subject-data";
 import { AgendaItemCategory, AgendaItemTitle, agendaListHref } from "../../_shared/agenda-item";
@@ -79,7 +84,13 @@ export default async function ClientPage({ params }: Props) {
   };
 
   const today = todayISO();
-  const [interactions, related, footprint] = await Promise.all([listInteractions(id), getClientRelated(user, id, today, sees), getClientFootprint(id, user)]);
+  // entregas pedem a permissão do módulo "projetos" inteiro — a mesma de `sees.projects`
+  const [interactions, related, footprint, clientDeliveries] = await Promise.all([
+    listInteractions(id),
+    getClientRelated(user, id, today, sees),
+    getClientFootprint(id, user),
+    sees.projects ? listClientDeliveries(id) : [],
+  ]);
   if (!footprint) notFound();
   // o que continua existindo depois de excluir o cliente (o diálogo de exclusão diz a verdade sobre isso)
   const remaining = describeRemaining(footprint);
@@ -180,6 +191,7 @@ export default async function ClientPage({ params }: Props) {
           { value: "historico", label: "Histórico", count: interactions.length },
           ...(sees.proposals ? [{ value: "orcamentos", label: "Orçamentos", count: related.proposals.length }] : []),
           ...(sees.projects ? [{ value: "projetos", label: "Projetos", count: related.projects.length }] : []),
+          ...(sees.projects ? [{ value: "entregas", label: "Entregas", count: clientDeliveries.length }] : []),
           ...(sees.contracts ? [{ value: "contratos", label: "Contratos", count: related.contracts.length }] : []),
           ...(sees.finance ? [{ value: "financeiro", label: "Financeiro", count: related.finance.total }] : []),
           ...(sees.events || sees.tasks
@@ -358,6 +370,11 @@ export default async function ClientPage({ params }: Props) {
             <ProjectsSection clientId={client.id} rows={related.projects} canCreate={may.newProject} />
           </TabPanel>
         ) : null}
+        {sees.projects ? (
+          <TabPanel value="entregas">
+            <DeliveriesSection clientId={client.id} rows={clientDeliveries} today={today} canCreate={may.newProject} />
+          </TabPanel>
+        ) : null}
         {sees.contracts ? (
           <TabPanel value="contratos">
             <ContractsSection clientId={client.id} rows={related.contracts} canCreate={may.newContract} />
@@ -440,6 +457,39 @@ function ProjectsSection({ clientId, rows, canCreate }: { clientId: number; rows
         rowKey={(row) => row.id}
         href={(row) => `/painel/projetos/${row.id}`}
         empty={<EmptyState variant="plain" icon={<FolderPlus />} title="Nenhum projeto ainda" description="Quando o orçamento for aceito, crie o projeto para acompanhar prazos e entregas." action={canCreate ? <ButtonLink href={`/painel/projetos/novo?cliente=${clientId}`} icon={<FolderPlus />}>Novo projeto</ButtonLink> : undefined} />}
+      />
+    </>
+  );
+}
+
+function DeliveriesSection({ clientId, rows, today, canCreate }: { clientId: number; rows: DeliveryListItem[]; today: string; canCreate: boolean }) {
+  const newHref = `/painel/entregas/novo?cliente=${clientId}`;
+  const columns: DataListColumn<DeliveryListItem>[] = [
+    {
+      key: "nome",
+      header: "Entrega",
+      primary: true,
+      cell: (row) => (
+        <>
+          <span className="block break-words">{row.name}</span>
+          <span className="text-texto-suave block text-[0.8125rem] font-normal">{DELIVERY_TEMPLATE_LABELS[row.template]}</span>
+        </>
+      ),
+    },
+    { key: "status", header: "Status", hideLabelOnMobile: true, cell: (row) => <StatusBadge value={effectiveDeliveryStatus(row, today)} labels={DELIVERY_STATUS_LABELS} tones={DELIVERY_STATUS_TONES} /> },
+    { key: "validade", header: "Válida até", hideOnMobile: true, cell: (row) => (row.expiresAt ? <DateText value={row.expiresAt} /> : <span className="text-texto-suave">Sem validade</span>) },
+    { key: "aberturas", header: "Aberturas", align: "right", cell: (row) => row.viewCount },
+  ];
+  return (
+    <>
+      <SectionHeader title="Entregas do cliente" action={canCreate ? <ButtonLink href={newHref} size="sm" icon={<Gift />}>Nova entrega</ButtonLink> : undefined} />
+      <DataList
+        caption="Entregas do cliente"
+        columns={columns}
+        rows={rows}
+        rowKey={(row) => row.id}
+        href={(row) => `/painel/entregas/${row.id}`}
+        empty={<EmptyState variant="plain" icon={<Gift />} title="Nenhuma entrega ainda" description="Monte a página com os arquivos e os links do trabalho e envie um único endereço ao cliente." action={canCreate ? <ButtonLink href={newHref} icon={<Gift />}>Nova entrega</ButtonLink> : undefined} />}
       />
     </>
   );

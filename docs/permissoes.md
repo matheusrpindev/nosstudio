@@ -317,6 +317,7 @@ action exportada não começar por um guarda, ou usar `requireUser()` genérico.
 | `POST /painel/api/media`, `PATCH /painel/api/media/[id]` | `arquivos:editar` + mesma origem |
 | `DELETE /painel/api/media/[id]` | `arquivos:excluir` + mesma origem; **409** se o arquivo está em uso — inclusive como anexo da agenda (a mensagem diz "um compromisso da agenda", sem título nem data) |
 | `GET /painel/orcamentos/[id]/pdf` | `propostas:ver`; com `?baixar=1`, `propostas:baixar` |
+| `GET /painel/entregas/[id]/pdf` | `projetos:ver` no módulo inteiro (o mesmo de quem vê o link na tela da entrega); o PDF sai da visão pública e só aponta para `/entrega/<token>` |
 | `GET /painel/config/dados/exportar` | `dados:baixar`; compromissos particulares de outras pessoas saem mascarados (seção 6.1) |
 | `GET /painel/clientes/exportar`, `GET /painel/clientes/[id]/dados` | `dados:baixar` + `clientes:ver`; em `/dados`, particulares de outras pessoas ficam de fora, com aviso (seção 6.1) |
 | `GET /painel/financeiro/exportar` | `dados:baixar` + `financeiro:ver` |
