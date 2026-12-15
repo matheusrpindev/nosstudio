@@ -527,7 +527,7 @@ O site público não usa cookies de publicidade, de rastreamento nem de estatís
 
 ## Site público
 
-Navegar pelas páginas públicas não grava cookies. Guardamos apenas uma preferência no armazenamento local do seu navegador: a informação de que você fechou um aviso do topo da página, para ele não voltar a aparecer. Essa informação não identifica você e não é enviada para a gente.
+Navegar pelas páginas públicas não grava cookies. Guardamos apenas duas preferências no armazenamento local do seu navegador: a informação de que você fechou um aviso do topo da página, para ele não voltar a aparecer, e a aparência que você escolheu para o site (clara ou escura). Essas informações não identificam você e não são enviadas para a gente.
 
 ## Contagem de visitas (sem cookies)
 
@@ -912,7 +912,7 @@ export const defaultSiteContent: SiteContent = {
 
   cookiesPage: {
     title: "Política de Cookies",
-    version: "2026-11.1",
+    version: "2026-12",
     body: COOKIES_BODY,
   },
 

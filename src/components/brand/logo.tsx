@@ -1,7 +1,7 @@
 import { cn } from "@/lib/cn";
 import { LOGO_SHAPES, type LogoVariant } from "./logo-data";
 
-export type LogoTone = "roxo" | "branco" | "grafite";
+export type LogoTone = "roxo" | "branco" | "grafite" | "tema";
 
 const TONES: Record<LogoTone, { letters: string; accent: string; text: string; frame: string }> = {
   /** Versão principal, para fundos claros. */
@@ -10,6 +10,8 @@ const TONES: Record<LogoTone, { letters: string; accent: string; text: string; f
   branco: { letters: "#FFFFFF", accent: "#C6F432", text: "#FFFFFF", frame: "#CFC6FF" },
   /** Monocromática, para fundo lima ou impressão. */
   grafite: { letters: "#1B1B22", accent: "#1B1B22", text: "#1B1B22", frame: "#CFC6FF" },
+  /** Acompanha o tema: roxo no claro, branco no escuro (regra `[data-logo-tema]` em globals.css). */
+  tema: { letters: "#3B1F8E", accent: "#C6F432", text: "#5F5F5F", frame: "#CFC6FF" },
 };
 
 type LogoProps = {
@@ -43,14 +45,15 @@ export function Logo({ variant = "wordmark", tone = "roxo", label = "NÓS Studio
       aria-label={decorative ? undefined : label}
       aria-hidden={decorative ? true : undefined}
       focusable="false"
+      data-logo-tema={tone === "tema" ? "" : undefined}
     >
       {shape.frame ? (
         <path d={shape.frame} fill="none" stroke={colors.frame} strokeWidth={shape.frameStroke} strokeLinecap="round" />
       ) : null}
-      <path d={shape.letters} fill={colors.letters} fillRule="evenodd" />
+      <path d={shape.letters} fill={colors.letters} fillRule="evenodd" data-logo="letras" />
       <path d={shape.accent} fill={colors.accent} />
       {shape.studio || shape.tagline ? (
-        <path d={`${shape.studio}${shape.tagline}`} fill={colors.text} fillRule="evenodd" />
+        <path d={`${shape.studio}${shape.tagline}`} fill={colors.text} fillRule="evenodd" data-logo="texto" />
       ) : null}
     </svg>
   );

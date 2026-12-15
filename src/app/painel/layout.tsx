@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { PrivateThemeScript } from "@/components/theme/theme-script";
 import { Shell, ShellFallback } from "./_shell/shell";
 
 export const metadata: Metadata = {
@@ -11,8 +12,11 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   // necessário para `env(safe-area-inset-bottom)` valer na barra inferior do celular
   viewportFit: "cover",
-  // preto oficial (token `preto`): a barra do navegador acompanha o tema escuro do painel
-  themeColor: "#101014",
+  // a barra do navegador acompanha o tema em uso
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#3B1F8E" },
+    { media: "(prefers-color-scheme: dark)", color: "#101014" },
+  ],
 };
 
 /**
@@ -30,8 +34,11 @@ export const instant = false;
 export default async function PainelLayout({ children }: LayoutProps<"/painel">) {
   await connection();
   return (
-    <Suspense fallback={<ShellFallback />}>
-      <Shell>{children}</Shell>
-    </Suspense>
+    <>
+      <PrivateThemeScript />
+      <Suspense fallback={<ShellFallback />}>
+        <Shell>{children}</Shell>
+      </Suspense>
+    </>
   );
 }

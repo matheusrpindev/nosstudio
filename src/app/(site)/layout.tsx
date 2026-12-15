@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { SiteShell } from "@/components/site/site-shell";
+import { ThemeScript } from "@/components/theme/theme-script";
 import "./site.css";
 
 /**
@@ -7,5 +8,10 @@ import "./site.css";
  * Fica ESTÁTICO: só lê dados pelas funções cacheadas de src/server/site/queries.ts.
  */
 export default function SiteLayout({ children }: { children: ReactNode }) {
-  return <SiteShell>{children}</SiteShell>;
+  return (
+    <>
+      <ThemeScript />
+      <SiteShell>{children}</SiteShell>
+    </>
+  );
 }

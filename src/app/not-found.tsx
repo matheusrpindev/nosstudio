@@ -3,6 +3,7 @@ import Link from "next/link";
 import { SiteButtonLink } from "@/components/site/button";
 import { Icon, PlayMark, ViewfinderFrame } from "@/components/site/marks";
 import { SiteShell } from "@/components/site/site-shell";
+import { ThemeScript } from "@/components/theme/theme-script";
 import { getSiteContent, getSiteNav } from "@/server/site/queries";
 import "./(site)/site.css";
 
@@ -19,6 +20,8 @@ export const metadata: Metadata = {
 export default async function NotFound() {
   const [nav, { notFoundPage: page }] = await Promise.all([getSiteNav(), getSiteContent()]);
   return (
+    <>
+      <ThemeScript />
     <SiteShell>
       <div className="s-404">
         <div className="s-wrap">
@@ -56,5 +59,6 @@ export default async function NotFound() {
         </div>
       </div>
     </SiteShell>
+    </>
   );
 }

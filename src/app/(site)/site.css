@@ -83,6 +83,12 @@
     --s-btn-primary-bd: var(--color-grafite);
     --s-btn-hover-fg: var(--color-lima);
     --s-link-hover: var(--color-roxo);
+    /* cores "soltas" do papel: tinta (texto/contorno), acento e a marca de seleção (caixa marcada, opção escolhida) */
+    --s-ink: var(--color-grafite);
+    --s-accent: var(--color-roxo);
+    --s-mark-bg: var(--color-grafite);
+    --s-mark-on: var(--color-offwhite);
+    --s-mark-fg: var(--color-lima);
   }
   .site [data-tone="lavanda"] {
     --s-bg: var(--color-lavanda);
@@ -96,6 +102,12 @@
     --s-btn-primary-bd: var(--color-grafite);
     --s-btn-hover-fg: var(--color-lima);
     --s-link-hover: var(--color-roxo);
+    /* cores "soltas" do papel: tinta (texto/contorno), acento e a marca de seleção (caixa marcada, opção escolhida) */
+    --s-ink: var(--color-grafite);
+    --s-accent: var(--color-roxo);
+    --s-mark-bg: var(--color-grafite);
+    --s-mark-on: var(--color-offwhite);
+    --s-mark-fg: var(--color-lima);
   }
   .site [data-tone="roxo"],
   .site [data-tone="grafite"] {
@@ -113,6 +125,44 @@
   }
   .site [data-tone="grafite"] {
     --s-bg: var(--color-grafite);
+  }
+
+  /* ---------- 2b. Tema escuro --------------------------------------------
+     `data-tema` é posto no <html> antes do primeiro desenho (src/components/theme). No escuro o "papel" vira
+     grafite com texto off-white, apoio lavanda e sinal lima; os campos de cor chapada (roxo, lavanda) continuam
+     iguais — são a marca — e o campo grafite desce para o preto, para não se confundir com o papel.
+     Fotos e vídeos nunca são alterados. As prévias do site dentro do painel (`.tema-claro`) ficam de fora:
+     mostram sempre o site claro. */
+  :root[data-tema="escuro"] .site:not(.tema-claro .site),
+  :root[data-tema="escuro"] .site:not(.tema-claro .site) [data-tone="paper"] {
+    --s-bg: var(--color-grafite);
+    --s-fg: var(--color-offwhite);
+    --s-fg-2: var(--s-paper-2);
+    --s-line: var(--s-rule-light);
+    --s-line-strong: var(--color-offwhite);
+    --s-idx: var(--color-lavanda);
+    --s-soft: var(--color-lavanda);
+    --s-focus: var(--color-lima);
+    --s-btn-primary-bd: var(--color-lima);
+    --s-btn-hover-fg: var(--color-grafite);
+    --s-link-hover: var(--color-lima);
+    --s-ink: var(--color-offwhite);
+    --s-accent: var(--color-lavanda);
+    --s-mark-bg: var(--color-lima);
+    --s-mark-on: var(--color-grafite);
+    --s-mark-fg: var(--color-grafite);
+  }
+  :root[data-tema="escuro"] .site:not(.tema-claro .site) {
+    --s-ink-2: rgb(246 244 239 / 0.82);
+    --s-rule: rgb(246 244 239 / 0.28);
+    background: var(--s-bg);
+    color: var(--s-fg);
+  }
+  :root[data-tema="escuro"] .site:not(.tema-claro .site) [data-tone="grafite"] {
+    --s-bg: var(--color-preto);
+  }
+  :root[data-tema="escuro"] .site:not(.tema-claro .site) .s-photo__field[data-tone="paper"] {
+    color: var(--color-lavanda);
   }
   .site [data-tone] {
     background: var(--s-bg);
@@ -530,7 +580,7 @@
     position: sticky;
     top: 0;
     z-index: 50;
-    background: var(--color-offwhite);
+    background: var(--s-bg);
     border-bottom: 1px solid var(--s-rule);
   }
   .s-header__in {
@@ -575,7 +625,7 @@
     left: 0;
     right: 0;
     height: 2px;
-    background: var(--color-grafite);
+    background: var(--s-ink);
     transition:
       transform 0.3s var(--s-ease),
       top 0.3s var(--s-ease);
@@ -610,6 +660,18 @@
   /* "Área do Cliente": só no desktop aparece no cabeçalho; no celular entra na base do menu de tela cheia. */
   .s-header__account {
     display: none;
+  }
+  /* Seletor de aparência: no desktop, só ícones no cabeçalho; no celular, com nomes, na base do menu. */
+  .s-header__tema {
+    display: none;
+  }
+  .s-nav__tema {
+    margin-bottom: 0.5rem;
+  }
+  .s-footer__tema {
+    grid-column: 1 / -1;
+    justify-self: start;
+    margin-top: 0.75rem;
   }
   .s-nav__account svg,
   .s-header__account svg {
@@ -712,6 +774,14 @@
     .s-header__in {
       gap: clamp(0.75rem, 1.4vw, 1.5rem);
     }
+    .s-header__tema {
+      display: block;
+    }
+    .s-header__tema .tema-seletor__opcao {
+      min-height: 2.25rem;
+      min-width: 2.25rem;
+      padding: 0 0.5rem;
+    }
     .s-header__account {
       display: inline-flex;
       align-items: center;
@@ -726,7 +796,7 @@
       text-decoration: none;
     }
     .s-header__account:hover {
-      color: var(--color-roxo);
+      color: var(--s-accent);
     }
     .s-header__cta--m,
     .s-header__menu,
@@ -740,8 +810,8 @@
     .site .s-nav[data-tone] {
       margin-inline: auto;
       background: none;
-      color: var(--color-grafite);
-      --s-focus: var(--color-roxo);
+      color: var(--s-ink);
+      --s-focus: var(--s-accent);
     }
     .s-nav__n,
     .s-nav__base {
@@ -774,7 +844,7 @@
       transition: transform 0.3s var(--s-ease);
     }
     .s-nav__list a:hover {
-      color: var(--color-roxo);
+      color: var(--s-accent);
     }
     .s-nav__list a:hover::after {
       transform: scaleX(1);
@@ -785,7 +855,7 @@
       width: 0.75em;
       height: 0.47em;
       margin-right: 0.5em;
-      background: var(--color-roxo);
+      background: var(--s-accent);
       clip-path: polygon(45% 0, 100% 0, 55% 100%, 0 100%);
     }
     .s-nav__list a[aria-current] {
@@ -807,7 +877,7 @@
     justify-content: space-between;
     gap: 1rem;
     padding-bottom: 0.75rem;
-    border-bottom: 1px solid var(--color-grafite);
+    border-bottom: 1px solid var(--s-ink);
   }
   .s-hero__insta {
     display: none;
@@ -821,7 +891,7 @@
     transition: transform 0.3s var(--s-ease);
   }
   .s-hero__insta:hover {
-    color: var(--color-roxo);
+    color: var(--s-accent);
   }
   .s-hero__insta:hover svg {
     transform: translate(2px, -2px);
@@ -843,7 +913,7 @@
     display: block;
   }
   .s-hero__title .l2 {
-    color: var(--color-roxo);
+    color: var(--s-accent);
   }
   .s-hero__echo {
     display: none;
@@ -1279,7 +1349,7 @@
   }
   .site [data-tone="paper"] .s-ratio[data-kind="rings"] .s-ratio__mark,
   .site [data-tone="lavanda"] .s-ratio[data-kind="rings"] .s-ratio__mark {
-    --ring-2: var(--color-grafite);
+    --ring-2: var(--s-ink);
   }
   .s-ratio__bars {
     position: absolute;
@@ -1846,7 +1916,7 @@
     grid-template-rows: auto auto auto 1fr auto;
     align-content: start;
     padding: 1.5rem 1.25rem;
-    border: 1px solid var(--color-grafite);
+    border: 1px solid var(--s-ink);
   }
   .s-plan[data-tone="roxo"] {
     border-color: var(--color-roxo);
@@ -1861,7 +1931,7 @@
   .s-level {
     height: 0.875rem;
     width: auto;
-    color: var(--color-roxo);
+    color: var(--s-accent);
   }
   .s-level path {
     fill: currentColor;
@@ -2441,7 +2511,7 @@
     scroll-margin-top: 6rem;
   }
   .s-form--bordered {
-    border: 1px solid var(--color-grafite);
+    border: 1px solid var(--s-ink);
   }
   .s-form__title:focus {
     outline: none;
@@ -2491,9 +2561,9 @@
     min-height: 3.25rem;
     padding: 0.75rem 0.875rem;
     background: transparent;
-    border: 1px solid var(--color-grafite);
+    border: 1px solid var(--s-ink);
     border-radius: 2px;
-    color: var(--color-grafite);
+    color: var(--s-ink);
     font-size: 1rem;
     font-weight: 500;
     line-height: 1.4;
@@ -2514,28 +2584,28 @@
     cursor: pointer;
   }
   .s-field ::placeholder {
-    color: rgb(27 27 34 / 0.62);
+    color: color-mix(in srgb, var(--s-ink) 62%, transparent);
     opacity: 1;
   }
   .s-field input:hover,
   .s-field select:hover,
   .s-field textarea:hover {
-    box-shadow: inset 0 0 0 1px var(--color-grafite);
+    box-shadow: inset 0 0 0 1px var(--s-ink);
   }
   .s-field input:focus-visible,
   .s-field select:focus-visible,
   .s-field textarea:focus-visible {
-    outline: 2px solid var(--color-roxo);
+    outline: 2px solid var(--s-accent);
     outline-offset: 2px;
   }
   .s-field [aria-invalid="true"] {
-    border-color: var(--color-roxo);
-    box-shadow: inset 0 0 0 1px var(--color-roxo);
+    border-color: var(--s-accent);
+    box-shadow: inset 0 0 0 1px var(--s-accent);
   }
   .s-error {
     font-size: var(--s-fs-meta);
     font-weight: 700;
-    color: var(--color-roxo);
+    color: var(--s-accent);
   }
   .s-error::before {
     content: "! ";
@@ -2553,7 +2623,7 @@
     width: 1.5rem;
     height: 1.5rem;
     margin: 0.0625rem 0 0;
-    border: 1px solid var(--color-grafite);
+    border: 1px solid var(--s-ink);
     border-radius: 2px;
     background: transparent;
     cursor: pointer;
@@ -2571,20 +2641,20 @@
     content: "";
     width: 0.75rem;
     height: 0.4rem;
-    border: solid var(--color-lima);
+    border: solid var(--s-mark-fg);
     border-width: 0 0 2.5px 2.5px;
     transform: translateY(-0.1rem) rotate(-45deg) scale(0);
     transition: transform 0.2s var(--s-ease);
   }
   .s-check input:checked {
-    background: var(--color-grafite);
+    background: var(--s-mark-bg);
   }
   .s-check input:checked::after {
     transform: translateY(-0.1rem) rotate(-45deg) scale(1);
   }
   .s-check input[aria-invalid="true"] {
-    border-color: var(--color-roxo);
-    box-shadow: inset 0 0 0 1px var(--color-roxo);
+    border-color: var(--s-accent);
+    box-shadow: inset 0 0 0 1px var(--s-accent);
   }
   .s-check label {
     font-size: var(--s-fs-meta);
@@ -2612,8 +2682,8 @@
   }
   .s-form__alert {
     padding: 0.875rem 1rem;
-    border: 1.5px solid var(--color-roxo);
-    color: var(--color-roxo);
+    border: 1.5px solid var(--s-accent);
+    color: var(--s-accent);
     font-size: var(--s-fs-sm);
     font-weight: 700;
     line-height: 1.45;
@@ -2630,8 +2700,8 @@
     place-items: center;
     width: 3.5rem;
     height: 3.5rem;
-    background: var(--color-grafite);
-    color: var(--color-lima);
+    background: var(--s-mark-bg);
+    color: var(--s-mark-fg);
   }
   .s-form__success-mark svg {
     width: 1.5rem;
@@ -2964,7 +3034,7 @@
     transition: color 0.2s;
   }
   .s-404__links a:hover {
-    color: var(--color-roxo);
+    color: var(--s-accent);
   }
   .s-404__links svg {
     width: 1.125rem;
@@ -3398,7 +3468,7 @@
     z-index: 1;
     width: 9rem;
     padding-left: 0;
-    background: var(--color-offwhite);
+    background: var(--s-bg);
     text-align: left;
     font-size: var(--s-fs-sm);
     font-weight: 600;
@@ -3425,7 +3495,7 @@
     width: 1.25rem;
     height: 1.25rem;
     margin-inline: auto;
-    color: var(--color-roxo);
+    color: var(--s-accent);
   }
   .s-compare__table [data-rec] .s-compare__check {
     color: var(--color-lima);
@@ -3523,7 +3593,7 @@
     gap: 0.5rem;
     min-height: 2.75rem;
     padding: 0.5rem 0.875rem;
-    border: 1px solid var(--color-grafite);
+    border: 1px solid var(--s-ink);
     border-radius: 2px;
     font-size: var(--s-fs-sm);
     font-weight: 600;
@@ -3536,24 +3606,24 @@
     content: "";
     width: 0.625rem;
     height: 0.39rem;
-    background: var(--color-roxo);
+    background: var(--s-accent);
     clip-path: polygon(45% 0, 100% 0, 55% 100%, 0 100%);
     opacity: 0.35;
     transition: opacity 0.2s;
   }
   .s-choice input:hover + span {
-    box-shadow: inset 0 0 0 1px var(--color-grafite);
+    box-shadow: inset 0 0 0 1px var(--s-ink);
   }
   .s-choice input:checked + span {
-    background: var(--color-grafite);
-    color: var(--color-offwhite);
+    background: var(--s-mark-bg);
+    color: var(--s-mark-on);
   }
   .s-choice input:checked + span::before {
-    background: var(--color-lima);
+    background: var(--s-mark-fg);
     opacity: 1;
   }
   .s-choice input:focus-visible + span {
-    outline: 2px solid var(--color-roxo);
+    outline: 2px solid var(--s-accent);
     outline-offset: 2px;
   }
 

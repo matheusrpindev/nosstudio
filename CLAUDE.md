@@ -172,15 +172,19 @@ scripts/                    migrate.ts, seed.ts, create-user.ts
 
 - Paleta oficial (tokens Tailwind, valor fixo em qualquer tema): `roxo #3B1F8E`, `lima #C6F432`, `lavanda #CFC6FF`,
   `offwhite #F6F4EF`, `grafite #1B1B22`, `preto #101014`. Fonte única: Montserrat.
-- **Dois temas, um arquivo de tokens** (`src/app/globals.css`):
-  - **Site público = claro.** Lima nunca como texto sobre fundo claro (contraste). Não mexa na aparência do site ao
-    mexer no painel: `.btn`, `.input`, `.prosa` etc. são compartilhadas — os tokens semânticos têm no `@theme` os
-    valores claros de sempre.
-  - **Painel e telas de acesso = escuro** ("fundo preto, detalhes em roxo, destaques em lima"). Escopo: a classe
-    `tema-painel` na raiz de `painel/_shell/shell.tsx` (e no `ShellFallback`) e de `(auth)/layout.tsx`; o seletor
-    `:root:has(.tema-painel)` troca os tokens semânticos no documento inteiro (fundo do `<body>`, `color-scheme`,
-    portais do Radix). Só em `@media screen` — a impressão de contrato sai clara. Novo layout fora desses dois que
-    deva ser escuro precisa da classe na raiz.
+- **Dois temas (claro e escuro) em todo lugar** — site, painel, telas de acesso e entregas. A pessoa escolhe
+  Sistema · Claro · Escuro (`<ThemePicker>`, `src/components/theme`); começa pela preferência do aparelho. A escolha
+  fica no navegador (`localStorage`) e, para quem tem conta, em `users.theme` (`<ThemeSync>` na casca do painel).
+  - Mecanismo (`src/lib/theme.ts`): um script inline posto no começo do layout grava `data-tema="claro|escuro"` no
+    `<html>` antes do primeiro desenho. Layout PÚBLICO usa `<ThemeScript />`; layout PRIVADO (CSP com nonce) usa
+    `<PrivateThemeScript />`. Layout novo sem um dos dois fica sempre claro.
+  - Todo CSS de tema escuro depende só de `:root[data-tema="escuro"]`, em `@media screen` (impressão sai clara):
+    tokens semânticos em `src/app/globals.css` (painel/acesso), tons `--s-*` em `site.css` (site) e `--e-*` em
+    `entrega.css`. A classe `tema-painel` só marca o ambiente.
+  - **Site**: cor sempre pelo tom (`data-tone`) e pelas variáveis `--s-bg/--s-fg/--s-line/--s-ink/--s-accent/--s-mark-*`;
+    `var(--color-grafite|roxo|offwhite)` direto só dentro de campo de cor fixa (roxo, lavanda, lima) — no "papel"
+    quebra o escuro. Lima nunca como texto sobre fundo claro. Fotos e vídeos nunca mudam com o tema.
+    `.btn`, `.input`, `.prosa` etc. são compartilhadas com o painel.
   - Tokens semânticos (claro → escuro): `fundo` (offwhite → preto), `superficie` (branco → grafite),
     `superficie-alta` (→ `#26262F`), `campo` (→ `#131318`), `borda`/`borda-forte` (→ `#30303C`/`#727084`),
     `texto`/`texto-suave` (→ `#F6F4EF`/`#A7A4B3`), `detalhe` (roxo → `#B9A8FF`: o roxo oficial não tem contraste
@@ -193,10 +197,10 @@ scripts/                    migrate.ts, seed.ts, create-user.ts
     `text-roxo`, `text-grafite` solto, `bg-white`, `text-cinza`, `border-areia`. Tabela completa e o que não usar:
     `src/components/ui/README.md` ("Cores e tema").
   - Prévias do site e amostras da marca dentro do painel mostram as cores reais: paleta fixa ou um bloco
-    `className="tema-claro"` (devolve os tokens claros naquele trecho), sempre com borda.
+    `className="tema-claro"` (devolve os tokens claros naquele trecho, e o `.site` dentro dele fica claro), sempre com borda.
 - Mobile-first de verdade: o painel precisa ser operável no celular (alvos ≥ 44px, inputs com fonte ≥ 16px,
   tabelas viram listas). Acessibilidade: rótulos, foco visível, navegação por teclado, `prefers-reduced-motion`.
-- `<Logo />` é Server Component (traçados pesados): em Client Components, receba o logo via `children`/prop.
+- `<Logo tone="tema">` acompanha o tema (roxo no claro, branco no escuro). `<Logo />` é Server Component (traçados pesados): em Client Components, receba o logo via `children`/prop.
 
 ## Verificação
 

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ThemePicker } from "@/components/theme/theme-picker";
 import { usePathname } from "next/navigation";
 import { Suspense, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Icon } from "./marks";
@@ -124,6 +125,7 @@ function HeaderView({ logo, brandName, items, cta, account, extra, pathname }: S
             ))}
           </ul>
           <div className="s-nav__base">
+            <ThemePicker className="s-nav__tema" />
             {account ? (
               <Link href={account.href} prefetch={false} className="s-nav__account" onClick={() => close(false)}>
                 <Icon name="user" />
@@ -148,6 +150,7 @@ function HeaderView({ logo, brandName, items, cta, account, extra, pathname }: S
           </div>
         </nav>
 
+        <ThemePicker compact className="s-header__tema" />
         {account ? (
           <Link href={account.href} prefetch={false} className="s-header__account">
             <Icon name="user" />

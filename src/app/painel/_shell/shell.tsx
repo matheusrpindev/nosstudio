@@ -1,10 +1,15 @@
+import { eq } from "drizzle-orm";
 import { ExternalLink, LogOut } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Logo } from "@/components/brand/logo";
 import { Avatar } from "@/components/ui/avatar";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ThemePicker } from "@/components/theme/theme-picker";
+import { ThemeSync } from "@/components/theme/theme-sync";
 import { Toaster } from "@/components/ui/toast";
+import { db } from "@/db";
+import { users } from "@/db/schema";
 import { canUsePanelModule, requirePanelUser, type CurrentUser } from "@/lib/auth";
 import { logoutAction } from "@/lib/auth/actions";
 import { countNewLeads } from "@/server/leads/admin";
@@ -16,7 +21,7 @@ import { NotificationBell, NotificationsProvider } from "./notifications";
 
 /**
  * Moldura do painel: barra lateral (desktop) ou barras superior/inferior (celular) + área de conteúdo.
- * A classe `tema-painel` na raiz liga o tema escuro para o documento inteiro (ver "TEMA ESCURO" em globals.css).
+ * Claro ou escuro conforme a escolha da pessoa (src/lib/theme.ts); a classe `tema-painel` só marca o ambiente.
  * Roda dentro do <Suspense> do layout. `allowPasswordChange` evita laço de redirecionamento: a tela de troca
  * obrigatória de senha também vive dentro deste layout. A casca aceita QUALQUER conta do painel e mostra no menu
  * só os módulos que a pessoa pode ver; cada PÁGINA confere a própria permissão (`requirePermission`…) sozinha.
@@ -27,10 +32,12 @@ export async function Shell({ children }: { children: ReactNode }) {
   // contadores só de módulos que a pessoa pode ver (um número também é informação)
   const badges: NavBadges = canUsePanelModule(user, "leads", "ver") ? { newLeads: await countNewLeads() } : {};
   // o sino: só as notificações de quem está logado (durante a troca obrigatória de senha, nada)
+  const [account] = await db.select({ theme: users.theme }).from(users).where(eq(users.id, user.id));
   const notifications = user.mustChangePassword ? { unread: 0, items: [] } : await getNotificationSummary(user.id);
 
   return (
     <NotificationsProvider initial={notifications}>
+      <ThemeSync accountChoice={account?.theme ?? null} />
       <div className="tema-painel flex min-h-dvh flex-1 flex-col lg:pl-64 print:!pl-0">
         <a href="#conteudo" className="btn btn-primary fixed top-2 left-2 z-[80] -translate-y-20 focus-visible:translate-y-0 print:hidden">
           Pular para o conteúdo
@@ -102,6 +109,7 @@ function AccountBlock({ user }: { user: CurrentUser }) {
           </button>
         </form>
       </div>
+      <ThemePicker compact className="mt-2 px-1 text-white" />
     </div>
   );
 }

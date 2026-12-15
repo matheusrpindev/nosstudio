@@ -9,6 +9,7 @@ import { cacheLife } from "next/cache";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Logo } from "@/components/brand/logo";
+import { ThemePicker } from "@/components/theme/theme-picker";
 import { todayISO } from "@/lib/dates";
 import { BRAND_COLOR_HEX, type BrandColor } from "@/lib/domain";
 import { env } from "@/lib/env";
@@ -93,7 +94,7 @@ export async function SiteShell({ children }: { children: ReactNode }) {
       <AnnouncementBar items={announcements.map(toAnnouncementView)} timeZone={env.timezone} />
 
       <SiteHeader
-        logo={<Logo variant="wordmark" label="" className="h-[1.875rem] lg:h-9" />}
+        logo={<Logo variant="wordmark" tone="tema" label="" className="h-[1.875rem] lg:h-9" />}
         brandName={general.brandName}
         items={nav}
         cta={cta}
@@ -204,6 +205,7 @@ export async function SiteShell({ children }: { children: ReactNode }) {
               {general.copyright ? ` — ${general.copyright}` : ""}
             </p>
             {general.descriptor ? <p className="s-footer__desc">{general.descriptor}</p> : <span />}
+            <ThemePicker className="s-footer__tema" />
             <a className="s-footer__top" href="#conteudo">
               Voltar ao topo <Icon name="arrow-down" />
             </a>

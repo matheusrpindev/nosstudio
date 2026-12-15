@@ -62,6 +62,16 @@ O painel foi feito para funcionar bem no celular.
 - As tabelas viram listas, para caber na tela.
 - Dentro do editor de orçamentos, o botão **Salvar proposta** fica sempre visível, logo acima do menu de baixo.
 
+## Aparência: claro ou escuro
+
+O site, o painel, as telas de entrada e as páginas de entrega têm duas aparências: **clara** e **escura**. Cada pessoa escolhe a sua em **Sistema** (acompanha o celular ou o computador), **Claro** ou **Escuro**:
+
+- **No painel:** no fim do menu, abaixo de "Ver site" e "Sair" (no celular, em **Mais**). A escolha fica guardada na sua conta e vale nos outros aparelhos em que você entrar.
+- **No site:** no rodapé e no menu (no computador, os três ícones ao lado de "Área do Cliente"). Para visitantes, a escolha fica guardada só no navegador deles.
+- **Nas entregas:** no topo da página.
+
+Fotos, vídeos e as artes dos banners não mudam de cor. As prévias do site dentro do painel mostram sempre a versão clara.
+
 ## Rotina sugerida do dia
 
 Dez a quinze minutos por dia já mantêm tudo em ordem.
@@ -519,7 +529,7 @@ Em **Entregas** vocês montam a página de apresentação de um trabalho — cap
 
 1. **Nova entrega**: escolham o cliente, o projeto (opcional) e o **modelo** (vídeo, fotografia, casamento, evento, storymaker, identidade visual, design ou livre). O modelo só traz os títulos dos blocos e os nomes dos botões, em branco. Também dá para **copiar a estrutura de outra entrega**: vêm só os títulos e os botões, nunca os textos, links, capa ou dados do outro cliente.
 2. **Preencher**: título, saudação, capa, materiais e textos. Os arquivos ficam no Drive (ou YouTube/Vimeo); aqui entram os **links**. O primeiro material do tipo "Assistir" vira o botão grande logo abaixo da capa. **Campo vazio não aparece** para o cliente. Blocos e materiais podem ser reordenados pelas setas.
-3. **Pré-visualizar**: o botão no topo abre a página como o cliente verá. Enquanto não está publicada, só quem está logado no painel enxerga (com o aviso "Prévia"). O botão **Tema** na página alterna entre claro e escuro.
+3. **Pré-visualizar**: o botão no topo abre a página como o cliente verá. Enquanto não está publicada, só quem está logado no painel enxerga (com o aviso "Prévia"). No topo da página o cliente escolhe a aparência (**Sistema**, **Claro** ou **Escuro**); ela começa igual à do aparelho dele.
 4. **Status**: Rascunho → Revisão interna → **Aprovado** → **Publicado**. Só dá para publicar o que foi aprovado e tem cliente, título e pelo menos um material ou texto. **Revogar o link** tira a página do ar na hora. Com uma data em **Válida até**, a entrega passa a **Expirado** sozinha depois daquele dia.
 5. **Enviar**: **Copiar link** ou **Enviar por WhatsApp** (abre a conversa com a mensagem pronta; se o cliente tem WhatsApp no cadastro, já abre nele). Se o link for parar com quem não devia, **Trocar o link** gera outro e o antigo para de abrir. **Baixar PDF com o link** gera um cartão de uma página, com a mensagem e um botão que abre a entrega: o PDF não leva os arquivos nem os links do Drive, só o endereço da página — se você revogar a entrega ou ela vencer, o PDF já enviado também para de funcionar. As entregas de cada cliente aparecem também na ficha dele, na aba **Entregas**.
 

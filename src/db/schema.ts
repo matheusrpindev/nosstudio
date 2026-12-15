@@ -66,6 +66,7 @@ import {
 import type { AgendaReminderChannel, DeliveryBlockKind, DeliveryItemKind } from "@/lib/domain";
 import type { Recurrence } from "@/lib/agenda/recurrence";
 import type { MediaFraming } from "@/lib/media-framing";
+import { THEME_CHOICES } from "@/lib/theme";
 import type { PermissionOverrides } from "@/lib/permissions/matrix";
 
 // ------------------------------------------------------------------ helpers
@@ -155,6 +156,8 @@ export const users = sqliteTable("users", {
    */
   permissions: text("permissions", { mode: "json" }).$type<PermissionOverrides>().notNull().default({ grant: [], deny: [] }),
   lastLoginAt: integer("last_login_at", { mode: "timestamp_ms" }),
+  /** Aparência escolhida ("sistema" | "claro" | "escuro"); null = nunca escolheu (vale a do navegador). Ver src/lib/theme.ts. */
+  theme: text("theme", { enum: THEME_CHOICES }),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });

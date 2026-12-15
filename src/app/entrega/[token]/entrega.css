@@ -1,6 +1,7 @@
 /*
  * Página pública de uma entrega. Dois temas com as cores da marca: claro (papel + roxo) e escuro (preto + lima).
- * `data-tema="auto"` segue o aparelho; "claro"/"escuro" é a escolha de quem abriu (botão "Tema").
+ * O tema em uso vem do `data-tema` do <html> (src/lib/theme.ts): escolha de quem abriu (Sistema · Claro · Escuro,
+ * no topo da página), começando pela preferência do aparelho.
  */
 @layer components {
   .entrega {
@@ -22,31 +23,17 @@
     line-height: 1.6;
     padding-bottom: 4rem;
   }
-  .entrega[data-tema="escuro"] {
-    --e-fundo: #101014;
-    --e-superficie: #1b1b22;
+  :root[data-tema="escuro"] .entrega {
+    --e-fundo: #1b1b22;
+    --e-superficie: #26262f;
     --e-texto: #f6f4ef;
-    --e-suave: #a7a4b3;
-    --e-borda: #30303c;
-    --e-detalhe: #b9a8ff;
+    --e-suave: #b4b1c0;
+    --e-borda: #3a3a47;
+    --e-detalhe: #cfc6ff;
     --e-primaria: #c6f432;
     --e-sobre-primaria: #1b1b22;
     --e-foco: #c6f432;
     color-scheme: dark;
-  }
-  @media (prefers-color-scheme: dark) {
-    .entrega[data-tema="auto"] {
-      --e-fundo: #101014;
-      --e-superficie: #1b1b22;
-      --e-texto: #f6f4ef;
-      --e-suave: #a7a4b3;
-      --e-borda: #30303c;
-      --e-detalhe: #b9a8ff;
-      --e-primaria: #c6f432;
-      --e-sobre-primaria: #1b1b22;
-      --e-foco: #c6f432;
-      color-scheme: dark;
-    }
   }
   .entrega :focus-visible {
     outline: 3px solid var(--e-foco);
@@ -61,28 +48,9 @@
     white-space: nowrap;
   }
   .entrega__tema {
-    position: absolute;
-    top: 1rem;
-    right: 1rem;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    min-height: 2.75rem;
-    padding: 0 0.875rem;
-    border: 1px solid var(--e-borda);
-    border-radius: 999px;
-    background: var(--e-superficie);
+    margin: 0 1.25rem 0 auto;
+    padding-top: 1rem;
     color: var(--e-texto);
-    font-size: 0.8125rem;
-    font-weight: 700;
-    cursor: pointer;
-  }
-  .entrega__tema-icone {
-    width: 0.875rem;
-    height: 0.875rem;
-    border-radius: 50%;
-    background: linear-gradient(90deg, var(--e-texto) 50%, transparent 50%);
-    border: 2px solid var(--e-texto);
   }
   .entrega__previa {
     margin: 0;

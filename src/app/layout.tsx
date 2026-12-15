@@ -26,9 +26,10 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
+/** `suppressHydrationWarning` no <html>: o script de tema (src/lib/theme.ts) grava `data-tema` antes da hidratação. */
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="pt-BR" data-scroll-behavior="smooth" className={`${montserrat.variable} h-full antialiased`}>
+    <html lang="pt-BR" data-scroll-behavior="smooth" suppressHydrationWarning className={`${montserrat.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col">{children}</body>
     </html>
   );

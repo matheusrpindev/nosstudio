@@ -7,17 +7,18 @@ veja [`WIDGETS.md`](./WIDGETS.md) e `/painel/kit/widgets`.
 
 Vocabulário visual: as classes de `src/app/globals.css` (`.btn`, `.input`, `.label`, `.hint`, `.field-error`, `.card`,
 `.badge-*`, `.link`). Os componentes embrulham essas classes; use-as direto quando precisar de um elemento nativo
-com a mesma cara. O painel é **escuro**: lima = ação principal e destaque; roxo = detalhe (ver "Cores e tema" logo abaixo).
+com a mesma cara. O painel tem tema claro e escuro: no escuro, lima = ação principal e roxo clareado = detalhe; no claro, roxo = ação principal (ver "Cores e tema" logo abaixo).
 
 ---
 
 ## Cores e tema (leia antes de escrever uma classe de cor)
 
-O painel e as telas de acesso usam o **tema escuro** (fundo preto, detalhes em roxo, destaques em lima). Ele é ligado pela
-classe `tema-painel` na raiz dos layouts (`painel/_shell/shell.tsx` e `(auth)/layout.tsx`); o CSS
-(`:root:has(.tema-painel)` em `globals.css`) troca os **tokens semânticos** para o documento inteiro, inclusive os portais
-do Radix. O site público não tem essa classe e fica claro. Componentes do kit e páginas do painel usam **só tokens
-semânticos** — nunca hex, nunca cor da paleta no lugar de um papel.
+O painel e as telas de acesso têm **dois temas**: claro (papel + roxo) e escuro (fundo preto, detalhes em roxo, destaques
+em lima). Quem escolhe é a pessoa (Sistema · Claro · Escuro, no rodapé do menu; começa pela preferência do aparelho) — ver
+`src/lib/theme.ts`. O tema em uso fica no `<html>` como `data-tema`, e `:root[data-tema="escuro"]` em `globals.css` troca os
+**tokens semânticos** para o documento inteiro, inclusive os portais do Radix. Componentes do kit e páginas do painel usam
+**só tokens semânticos** — nunca hex, nunca cor da paleta no lugar de um papel — e por isso funcionam nos dois temas; confira
+sempre os dois ao criar uma tela.
 
 | Papel | Classe | No escuro | Use para |
 | --- | --- | --- | --- |

@@ -26,7 +26,7 @@
 
   /* ------------------------------------------------------------------------
      Tokens SEMÂNTICOS (papéis). Os valores abaixo são os do tema claro (site público);
-     o tema escuro do painel e das telas de acesso os redefine em `:root:has(.tema-painel)`,
+     o tema escuro do painel e das telas de acesso os redefine em `:root[data-tema="escuro"]`,
      mais abaixo. As cores da paleta acima NÃO mudam de valor em nenhum tema.
      ------------------------------------------------------------------------ */
   --color-fundo: #f6f4ef; /* fundo da página */
@@ -100,21 +100,20 @@
 }
 
 /* ==========================================================================
-   TEMA ESCURO — painel (/painel/**) e telas de acesso (/login, /recuperar-senha, /redefinir-senha).
-   Escopo: os layouts dessas rotas põem a classe `tema-painel` no seu elemento raiz; como o <html>/<body>
-   são do layout raiz (compartilhado com o site), o seletor `:root:has(.tema-painel)` sobe a troca para o
-   documento inteiro — assim o fundo do <body>, o overscroll, os controles nativos e os portais do Radix
-   (diálogos, menus, toasts, que nascem direto no <body>) também ficam escuros. O site público nunca tem
-   `.tema-painel`, então continua com os valores claros do @theme.
-   `[hidden]`/`display:none`: ao navegar, o Next pode manter o layout anterior montado e escondido — por isso
-   só conta um `.tema-painel` que não esteja escondido.
+   TEMA ESCURO — vale no documento inteiro quando o <html> tem `data-tema="escuro"`.
+   Quem põe o atributo é o script de src/lib/theme.ts, antes do primeiro desenho, a partir da escolha da pessoa
+   (Sistema · Claro · Escuro; "sistema" segue o aparelho). Como o atributo fica no <html>, o fundo do <body>, o
+   overscroll, os controles nativos e os portais do Radix (diálogos, menus, toasts) acompanham.
+   Os valores abaixo são os dos ambientes internos (painel, telas de acesso). O site público tem o próprio jogo
+   de tons (`--s-*`, em site.css) e a página de entrega o dela (entrega.css), ambos ligados ao mesmo atributo.
    Só em tela: na impressão (contratos) valem os valores claros.
+   A classe `tema-painel` continua na raiz do painel e das telas de acesso, só como marca do ambiente.
    ========================================================================== */
 :root {
   --seta-select: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235e5c66' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 }
 @media screen {
-  :root:has(.tema-painel:not([hidden], [style*="display: none"], [style*="display:none"])) {
+  :root[data-tema="escuro"] {
     color-scheme: dark;
     background: var(--color-fundo);
     scrollbar-color: var(--color-borda-forte) transparent;
@@ -154,22 +153,22 @@
   /* Sombras: o Tailwind embute o valor de `--shadow-*` na utility, então a troca é por regra, não por variável.
      No escuro a separação vem de borda e de diferença de superfície; só o que flutua (menus, diálogos, toasts)
      ganha sombra preta e um fio claro. */
-  :root:has(.tema-painel) :is(.shadow-cartao, .card) {
+  :root[data-tema="escuro"] :is(.shadow-cartao, .card) {
     --tw-shadow: 0 0 #0000;
   }
-  :root:has(.tema-painel) .shadow-flutuante {
+  :root[data-tema="escuro"] .shadow-flutuante {
     --tw-shadow: 0 0 0 1px rgb(255 255 255 / 0.06), 0 16px 48px rgb(0 0 0 / 0.6);
   }
 
   /* placeholder: os 70% do tema claro não fecham AA sobre o campo escuro (4,3:1); 85% dá 5,7:1 */
-  :root:has(.tema-painel) .input::placeholder {
+  :root[data-tema="escuro"] .input::placeholder {
     color: color-mix(in oklab, var(--color-texto-suave) 85%, transparent);
   }
 
   /* preenchimento automático do navegador: mantém o campo escuro e o texto claro */
-  :root:has(.tema-painel) .input:-webkit-autofill,
-  :root:has(.tema-painel) .input:-webkit-autofill:hover,
-  :root:has(.tema-painel) .input:-webkit-autofill:focus {
+  :root[data-tema="escuro"] .input:-webkit-autofill,
+  :root[data-tema="escuro"] .input:-webkit-autofill:hover,
+  :root[data-tema="escuro"] .input:-webkit-autofill:focus {
     -webkit-text-fill-color: var(--color-texto);
     caret-color: var(--color-texto);
     box-shadow: inset 0 0 0 100px var(--color-campo);
@@ -475,7 +474,7 @@
   --agenda-regua: 3.25rem; /* coluna das horas */
 }
 @media screen {
-  :root:has(.tema-painel) {
+  :root[data-tema="escuro"] {
     --agenda-roxo: #9d7dff;
     --agenda-lavanda: #cfc6ff;
     --agenda-lima: #c6f432;
@@ -784,3 +783,74 @@
   }
 }
 /* fim do bloco agenda */
+
+/* ==========================================================================
+   Seletor de aparência (src/components/theme/theme-picker.tsx). Usa `currentColor`: serve sobre o menu do
+   painel, o rodapé do site e a página de entrega sem regra por lugar.
+   ========================================================================== */
+.tema-seletor {
+  width: fit-content;
+  max-width: 100%;
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.tema-seletor__titulo {
+  padding: 0;
+  margin-bottom: 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  opacity: 0.8;
+}
+.tema-seletor__opcoes {
+  display: inline-flex;
+  max-width: 100%;
+  border: 1px solid color-mix(in srgb, currentColor 32%, transparent);
+  border-radius: 0.625rem;
+  padding: 2px;
+  gap: 2px;
+}
+.tema-seletor__opcao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  min-height: 2.5rem;
+  min-width: 2.75rem;
+  padding: 0 0.75rem;
+  border-radius: 0.5rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  user-select: none;
+}
+.tema-seletor__opcao svg {
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+}
+.tema-seletor__opcao:hover {
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+.tema-seletor__opcao:has(input:checked) {
+  background: color-mix(in srgb, currentColor 22%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 45%, transparent);
+}
+.tema-seletor__opcao:has(input:focus-visible) {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+@media (pointer: coarse) {
+  .tema-seletor__opcao {
+    min-height: 2.75rem;
+  }
+}
+
+/* <Logo tone="tema">: roxo no claro, branco no escuro (o roxo oficial não tem contraste sobre fundo escuro) */
+@media screen {
+  :root[data-tema="escuro"] [data-logo-tema] :is([data-logo="letras"], [data-logo="texto"]) {
+    fill: #fff;
+  }
+}

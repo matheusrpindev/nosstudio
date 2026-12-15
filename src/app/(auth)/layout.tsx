@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Logo } from "@/components/brand/logo";
+import { ThemePicker } from "@/components/theme/theme-picker";
+import { PrivateThemeScript } from "@/components/theme/theme-script";
 import { Toaster } from "@/components/ui/toast";
 
 export const metadata: Metadata = {
@@ -9,13 +11,17 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-// preto oficial (token `preto`): mesmo tema escuro do painel
-export const viewport: Viewport = { themeColor: "#101014" };
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#3B1F8E" },
+    { media: "(prefers-color-scheme: dark)", color: "#101014" },
+  ],
+};
 
 /**
  * Telas de acesso (login, senha, convite): a marca de um lado (em cima, no celular) e o formulário do outro.
  * Sem cadastro público: conta nova só nasce por convite ou em Configurações › Usuários.
- * `tema-painel` liga o tema escuro para o documento inteiro (ver "TEMA ESCURO" em globals.css).
+ * Claro ou escuro conforme a escolha da pessoa (ver src/lib/theme.ts); `tema-painel` só marca o ambiente.
  */
 /**
  * Telas de acesso renderizadas a cada requisição (sem casca estática): a Content-Security-Policy delas usa nonce
@@ -27,6 +33,7 @@ export default async function AuthLayout({ children }: LayoutProps<"/">) {
   await connection();
   return (
     <div className="tema-painel flex min-h-dvh flex-1 flex-col lg:flex-row">
+      <PrivateThemeScript />
       <aside className="bg-menu border-menu-borda relative flex shrink-0 flex-col justify-between overflow-hidden border-b px-6 py-7 text-white lg:w-[44%] lg:max-w-2xl lg:border-r lg:border-b-0 lg:px-16 lg:py-16">
         {/* motivo do visor (os cantos do logo) emoldurando o bloco — só no desktop */}
         <div aria-hidden="true" className="pointer-events-none absolute inset-5 hidden lg:block">
@@ -48,6 +55,7 @@ export default async function AuthLayout({ children }: LayoutProps<"/">) {
       </aside>
       <main className="flex flex-1 flex-col justify-center px-6 py-10 sm:px-10 lg:px-16">
         <div className="mx-auto w-full max-w-sm">{children}</div>
+        <ThemePicker compact className="text-texto-suave mx-auto mt-10" />
       </main>
       <Toaster />
     </div>

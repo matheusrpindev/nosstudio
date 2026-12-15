@@ -2,40 +2,15 @@
 
 /** Partes interativas da página de entrega: tema, registro de visita/clique, copiar texto e avaliação. */
 import { useEffect, useState, type ReactNode } from "react";
+import { ThemePicker } from "@/components/theme/theme-picker";
 import type { PublicDeliveryItem } from "@/lib/deliveries";
 import { deliveryFeedbackAction, deliverySignalAction } from "./actions";
 
-type Theme = "claro" | "escuro";
-const THEME_KEY = "nos-entrega-tema";
-
-/** Raiz da página: aplica o tema (padrão = o do aparelho; a escolha da pessoa fica guardada no navegador). */
+/** Raiz da página, com o seletor de aparência no topo (a escolha fica no navegador; ver src/lib/theme.ts). */
 export function DeliveryShell({ children }: { children: ReactNode }) {
-  const [theme, setTheme] = useState<Theme | null>(null);
-  useEffect(() => {
-    try {
-      const saved = window.localStorage.getItem(THEME_KEY);
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- preferência guardada só existe no navegador
-      if (saved === "claro" || saved === "escuro") setTheme(saved);
-    } catch {
-      /* sem armazenamento (aba privada): fica o tema do aparelho */
-    }
-  }, []);
-  const toggle = () => {
-    const current: Theme = theme ?? (window.matchMedia("(prefers-color-scheme: dark)").matches ? "escuro" : "claro");
-    const next: Theme = current === "escuro" ? "claro" : "escuro";
-    setTheme(next);
-    try {
-      window.localStorage.setItem(THEME_KEY, next);
-    } catch {
-      /* ignora */
-    }
-  };
   return (
-    <div className="entrega" data-tema={theme ?? "auto"}>
-      <button type="button" className="entrega__tema" onClick={toggle} aria-label="Alternar entre tema claro e escuro">
-        <span aria-hidden="true" className="entrega__tema-icone" />
-        Tema
-      </button>
+    <div className="entrega">
+      <ThemePicker compact className="entrega__tema" />
       {children}
     </div>
   );

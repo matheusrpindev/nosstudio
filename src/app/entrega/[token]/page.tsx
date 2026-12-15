@@ -12,6 +12,7 @@ import { framingVars } from "@/lib/media-framing";
 import { canEverywhere } from "@/lib/permissions";
 import { getDeliveryPreview, getPublicDelivery } from "@/server/deliveries/public";
 import { getSiteContent } from "@/server/site/queries";
+import { ThemeScript } from "@/components/theme/theme-script";
 import { DeliveryItemButton, DeliveryShell, FeedbackForm, ViewSignal } from "./client";
 import "./entrega.css";
 
@@ -29,11 +30,14 @@ export const metadata: Metadata = {
 
 export default function DeliveryPage({ params }: { params: Promise<{ token: string }> }) {
   return (
-    <DeliveryShell>
-      <Suspense fallback={<p className="entrega__carregando">Carregando…</p>}>
-        <DeliveryContent params={params} />
-      </Suspense>
-    </DeliveryShell>
+    <>
+      <ThemeScript />
+      <DeliveryShell>
+        <Suspense fallback={<p className="entrega__carregando">Carregando…</p>}>
+          <DeliveryContent params={params} />
+        </Suspense>
+      </DeliveryShell>
+    </>
   );
 }
 
