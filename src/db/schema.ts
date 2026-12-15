@@ -58,6 +58,7 @@ import {
   REVIEW_KINDS,
   REVIEW_STATUSES,
   SERVICE_INTERESTS,
+  OPPORTUNITY_STAGES,
   TASK_PRIORITIES,
   TESTIMONIAL_KINDS,
   USER_ROLES,
@@ -65,7 +66,7 @@ import {
   VISIT_DIMENSIONS,
   VISIT_SOURCES,
 } from "@/lib/domain";
-import type { AgendaReminderChannel, DeliveryBlockKind, DeliveryItemKind } from "@/lib/domain";
+import type { AgendaReminderChannel, DeliveryBlockKind, DeliveryItemKind, StrategyField } from "@/lib/domain";
 import type { Recurrence } from "@/lib/agenda/recurrence";
 import type { MediaFraming } from "@/lib/media-framing";
 import { THEME_CHOICES } from "@/lib/theme";
@@ -88,6 +89,8 @@ const sortOrder = () => integer("sort_order").notNull().default(0);
 // tipos das colunas JSON
 export type LabeledDate = { label: string; date: string };
 export type LabeledLink = { label: string; url: string };
+/** Texto por campo da estratégia do cliente (`STRATEGY_FIELDS`). */
+export type ClientStrategy = Partial<Record<StrategyField, string>>;
 export type ChecklistItem = { id: string; text: string; done: boolean };
 export type Deliverable = { label: string; quantity: string };
 /** Lembrete de um compromisso: antecedência em minutos + canal. Quem envia: `src/server/notifications/reminders.ts`. */
@@ -160,6 +163,8 @@ export const users = sqliteTable("users", {
   lastLoginAt: integer("last_login_at", { mode: "timestamp_ms" }),
   /** Aparência escolhida ("sistema" | "claro" | "escuro"); null = nunca escolheu (vale a do navegador). Ver src/lib/theme.ts. */
   theme: text("theme", { enum: THEME_CHOICES }),
+  /** Custo interno por hora (centavos), usado SÓ no resultado real dos projetos. 0 = não custeado por hora (freelancer pago por lançamento). */
+  hourlyCostCents: integer("hourly_cost_cents").notNull().default(0),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });
@@ -545,6 +550,10 @@ export const clients = sqliteTable(
     nextStepDate: text("next_step_date"),
     importantDates: text("important_dates", { mode: "json" }).$type<LabeledDate[]>().notNull().default([]),
     notes: text("notes").notNull().default(""), // observações internas
+    /** Estratégia do cliente (público, objetivos, tom…): texto por campo de `STRATEGY_FIELDS`. */
+    strategy: text("strategy", { mode: "json" }).$type<ClientStrategy>().notNull().default({}),
+    /** Campos da estratégia liberados à equipe escalada nos projetos deste cliente (nasce vazio). */
+    strategyShare: text("strategy_share", { mode: "json" }).$type<StrategyField[]>().notNull().default([]),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -560,6 +569,8 @@ export const clientInteractions = sqliteTable(
       .notNull()
       .references(() => clients.id, { onDelete: "cascade" }),
     userId: integer("user_id").references(() => users.id, { onDelete: "set null" }),
+    /** Negociação a que o registro pertence (sem FK: a tabela vem depois; `deleteOpportunity` limpa). */
+    opportunityId: integer("opportunity_id"),
     kind: text("kind", { enum: INTERACTION_KINDS }).notNull().default("nota"),
     content: text("content").notNull(),
     occurredAt: integer("occurred_at", { mode: "timestamp_ms" })
@@ -817,9 +828,60 @@ export const notifications = sqliteTable(
     body: text("body").notNull().default(""),
     href: text("href").notNull().default(""),
     readAt: integer("read_at", { mode: "timestamp_ms" }),
+    /** Chave do alerta que gerou o aviso (`src/lib/alerts.ts`): permite cancelar o aviso quando o alerta deixa de valer. */
+    dedupeKey: text("dedupe_key"),
     createdAt: createdAt(),
   },
-  (t) => [index("notifications_user_read_idx").on(t.userId, t.readAt), index("notifications_user_created_idx").on(t.userId, t.createdAt)],
+  (t) => [index("notifications_user_read_idx").on(t.userId, t.readAt), index("notifications_user_created_idx").on(t.userId, t.createdAt), index("notifications_dedupe_idx").on(t.dedupeKey)],
+);
+
+/**
+ * Estado de cada ALERTA de acompanhamento (os alertas em si são calculados a partir dos dados — `src/lib/alerts.ts`).
+ * Uma linha por chave: `notifiedAt` garante que o sino toca uma vez só; `dismissedAt` = alguém dispensou.
+ * Quando o alerta deixa de valer, a linha é apagada (e os avisos não lidos dele também).
+ */
+export const alertStates = sqliteTable("alert_states", {
+  id: id(),
+  key: text("key").notNull().unique(),
+  notifiedAt: integer("notified_at", { mode: "timestamp_ms" }),
+  dismissedAt: integer("dismissed_at", { mode: "timestamp_ms" }),
+  dismissedBy: integer("dismissed_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+});
+
+// ============================================================= OPORTUNIDADES
+/**
+ * Negociação com um cliente (etapa COMERCIAL). A etapa operacional mora no projeto. Regras puras do funil em
+ * `src/lib/opportunities.ts`; consultas e mutações em `src/server/opportunities`.
+ */
+export const opportunities = sqliteTable(
+  "opportunities",
+  {
+    id: id(),
+    clientId: integer("client_id")
+      .notNull()
+      .references(() => clients.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    serviceInterest: text("service_interest", { enum: SERVICE_INTERESTS }).notNull().default("outro"),
+    source: text("source", { enum: CONTACT_SOURCES }).notNull().default("outro"),
+    ownerId: integer("owner_id").references(() => users.id, { onDelete: "set null" }),
+    stage: text("stage", { enum: OPPORTUNITY_STAGES }).notNull().default("novo_contato"),
+    lostReason: text("lost_reason").notNull().default(""),
+    /** Valor estimado da negociação; passa a acompanhar o total da proposta quando ela é enviada ou aceita. */
+    valueCents: integer("value_cents").notNull().default(0),
+    nextAction: text("next_action").notNull().default(""),
+    nextActionDate: text("next_action_date"),
+    notes: text("notes").notNull().default(""),
+    leadId: integer("lead_id").references(() => leads.id, { onDelete: "set null" }),
+    projectId: integer("project_id").references(() => projects.id, { onDelete: "set null" }),
+    /** Último contato registrado com o cliente nesta negociação (anotação, ligação, proposta enviada…). */
+    lastContactAt: integer("last_contact_at", { mode: "timestamp_ms" }),
+    /** Dia em que virou "Ganho" ou "Perdido" (nulo enquanto está em aberto). */
+    closedAt: text("closed_at"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("opportunities_stage_idx").on(t.stage), index("opportunities_client_idx").on(t.clientId), index("opportunities_owner_idx").on(t.ownerId)],
 );
 
 /**
@@ -867,6 +929,8 @@ export const proposals = sqliteTable(
     status: text("status", { enum: PROPOSAL_STATUSES }).notNull().default("rascunho"),
 
     clientId: integer("client_id").references(() => clients.id, { onDelete: "set null" }),
+    /** Negociação a que a proposta pertence (uma oportunidade pode ter várias propostas e versões). */
+    opportunityId: integer("opportunity_id").references(() => opportunities.id, { onDelete: "set null" }),
     /** Nome como aparece na capa do PDF (pode diferir do cadastro, ex.: "Ana & Bruno"). */
     clientDisplayName: text("client_display_name").notNull().default(""),
     contactName: text("contact_name").notNull().default(""),
@@ -1457,6 +1521,7 @@ export type AgendaCategory = typeof agendaCategories.$inferSelect;
 export type AgendaCalendar = typeof agendaCalendars.$inferSelect;
 export type AgendaEventPerson = typeof agendaEventPeople.$inferSelect;
 export type AgendaChecklistTemplate = typeof agendaChecklistTemplates.$inferSelect;
+export type Opportunity = typeof opportunities.$inferSelect;
 export type Notification = typeof notifications.$inferSelect;
 export type AgendaReminderDelivery = typeof agendaReminderDeliveries.$inferSelect;
 export type Proposal = typeof proposals.$inferSelect;

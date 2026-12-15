@@ -47,6 +47,8 @@ const newProposalSchema = z
     newClientWhatsapp: f.optionalText(30),
     templateId: f.optionalId(),
     title: f.optionalText(160),
+    /** Negociação de origem (botão "Novo orçamento" da oportunidade). Conferida no servidor: tem de ser do cliente. */
+    opportunityId: f.optionalId(),
   })
   .superRefine((data, ctx) => {
     if (data.clientMode === "existente") {
@@ -71,6 +73,7 @@ export async function createProposalAction(_prev: ActionState, formData: FormDat
     newClient: data.clientMode === "novo" ? { name: data.newClientName, whatsapp: data.newClientWhatsapp } : null,
     templateId: data.templateId,
     userId: user.id,
+    opportunityId: data.clientMode === "existente" ? data.opportunityId : null,
   });
   if (!result.ok) {
     return actionError(result.reason === "client_not_found" ? "Este cliente não existe mais. Escolha outro." : "Este modelo não existe mais. Escolha outro.");

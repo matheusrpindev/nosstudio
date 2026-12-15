@@ -6,6 +6,7 @@ import { Alert } from "@/components/ui/alert";
 import { Badge, StatusBadge } from "@/components/ui/badge";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
+import { filledStrategy, sharedStrategy } from "@/lib/strategy";
 import { DataList, type DataListColumn } from "@/components/ui/data-list";
 import { DescriptionList } from "@/components/ui/description-list";
 import { ConfirmDialog } from "@/components/ui/dialog";
@@ -28,6 +29,7 @@ import {
   DELIVERY_TEMPLATE_LABELS,
   INTERACTION_KIND_LABELS,
   INTERACTION_KINDS,
+  OPPORTUNITY_STAGE_LABELS,
   PROJECT_STAGE_LABELS,
   PROPOSAL_STATUS_LABELS,
   SERVICE_INTEREST_LABELS,
@@ -39,6 +41,10 @@ import { listClientDeliveries, type DeliveryListItem } from "@/server/deliveries
 import { DELIVERY_STATUS_TONES } from "../../entregas/ui";
 import { formatDocument, getClient, getClientRelated, listInteractions, type ClientRelated } from "@/server/clients/admin";
 import { describeRemaining, getClientFootprint } from "@/server/clients/subject-data";
+import { OPPORTUNITY_PENDING_LABELS } from "@/lib/opportunities";
+import { listClientOpportunities } from "@/server/opportunities";
+import { getSetting } from "@/server/settings";
+import { OPPORTUNITY_STAGE_TONES } from "../../oportunidades/ui";
 import { AgendaItemCategory, AgendaItemTitle, agendaListHref } from "../../_shared/agenda-item";
 import { addInteractionAction, deleteClientAction, updateClientStatusAction } from "../actions";
 import { ClientAccess } from "../client-access";
@@ -84,9 +90,12 @@ export default async function ClientPage({ params }: Props) {
   };
 
   const today = todayISO();
+  const strategy = filledStrategy(client.strategy);
+  const strategyShared = new Set(sharedStrategy(client.strategy, client.strategyShare).map((entry) => entry.field));
   // entregas pedem a permissão do módulo "projetos" inteiro — a mesma de `sees.projects`
-  const [interactions, related, footprint, clientDeliveries] = await Promise.all([
+  const [interactions, opportunities, related, footprint, clientDeliveries] = await Promise.all([
     listInteractions(id),
+    listClientOpportunities(id, today, (await getSetting("alerts")).staleDays),
     getClientRelated(user, id, today, sees),
     getClientFootprint(id, user),
     sees.projects ? listClientDeliveries(id) : [],
@@ -202,6 +211,46 @@ export default async function ClientPage({ params }: Props) {
         <TabPanel value="resumo">
           <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr] lg:items-start">
             <div className="space-y-4">
+              <Card as="section" aria-labelledby="oportunidades-titulo">
+                <CardHeader
+                  id="oportunidades-titulo"
+                  title="Oportunidades"
+                  description="Cada negociação tem etapa, responsável e próxima ação próprios."
+                  action={
+                    may.edit ? (
+                      <ButtonLink href={`/painel/oportunidades/novo?cliente=${client.id}`} variant="secondary" size="sm" className="min-h-11 sm:min-h-9">
+                        Nova oportunidade
+                      </ButtonLink>
+                    ) : null
+                  }
+                />
+                {opportunities.length === 0 ? (
+                  <p className="text-texto-suave text-sm">Nenhuma negociação registrada.</p>
+                ) : (
+                  <ul className="divide-borda divide-y">
+                    {opportunities.map((item) => (
+                      <li key={item.id} className="py-2.5 first:pt-0 last:pb-0">
+                        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                          <Link href={`/painel/oportunidades/${item.id}`} className="link min-w-0 break-words">
+                            {item.title}
+                          </Link>
+                          <StatusBadge value={item.stage} labels={OPPORTUNITY_STAGE_LABELS} tones={OPPORTUNITY_STAGE_TONES} />
+                        </div>
+                        <p className="text-texto-suave mt-0.5 text-[0.8125rem] break-words">
+                          {[item.ownerName ?? "Sem responsável", item.nextAction || null, ...item.pendings.filter((pending) => pending !== "sem_responsavel").map((pending) => OPPORTUNITY_PENDING_LABELS[pending])].filter(Boolean).join(" · ")}
+                          {item.nextActionDate ? (
+                            <>
+                              {" · "}
+                              <DateText value={item.nextActionDate} format="relative" />
+                            </>
+                          ) : null}
+                        </p>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </Card>
+
               <Card as="section" aria-labelledby="proximo-titulo">
                 <CardHeader id="proximo-titulo" title="Próximo passo" />
                 {client.nextStep || client.nextStepDate ? (
@@ -260,6 +309,36 @@ export default async function ClientPage({ params }: Props) {
                     <p className="hint mt-2">Baixa tudo o que o painel guarda ligado a este cadastro — para responder a um pedido de acesso aos dados (LGPD). Revise antes de entregar: inclui anotações internas.</p>
                   </div>
                 ) : null}
+              </Card>
+
+              <Card as="section" aria-labelledby="estrategia-titulo">
+                <CardHeader
+                  id="estrategia-titulo"
+                  title="Estratégia"
+                  description="Público, objetivos, tom, paleta… A equipe escalada vê só o que estiver marcado como liberado."
+                  action={
+                    may.edit ? (
+                      <ButtonLink href={`/painel/clientes/${client.id}/estrategia`} size="sm" variant="secondary">
+                        {strategy.length > 0 ? "Editar" : "Preencher"}
+                      </ButtonLink>
+                    ) : undefined
+                  }
+                />
+                {strategy.length > 0 ? (
+                  <dl className="space-y-3">
+                    {strategy.map((entry) => (
+                      <div key={entry.field}>
+                        <dt className="text-texto-suave flex flex-wrap items-center gap-2 text-[0.8125rem] font-semibold">
+                          {entry.label}
+                          {strategyShared.has(entry.field) ? <Badge tone="roxo">Equipe vê</Badge> : null}
+                        </dt>
+                        <dd className="text-texto mt-0.5 text-[0.9375rem] leading-relaxed break-words whitespace-pre-line">{entry.text}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                ) : (
+                  <p className="text-texto-suave text-sm">Nada preenchido ainda.</p>
+                )}
               </Card>
 
               {may.notes ? (

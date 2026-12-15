@@ -5,7 +5,7 @@ import { requirePermission } from "@/lib/auth";
 import { getClientOptions, getUserOptions } from "@/server/options";
 import { findProjectByProposal, getProposalForProject, type ProjectInput } from "@/server/projects/admin";
 import { SERVICE_BY_MODALITY } from "@/server/projects/logic";
-import { createProjectAction } from "../actions";
+import { createProjectAction, createProjectFromOpportunityAction } from "../actions";
 import { ProjectForm, ProposalNotice } from "../_components/project-form";
 
 export const metadata: Metadata = { title: "Novo projeto" };
@@ -20,6 +20,7 @@ export default async function NewProjectPage({ searchParams }: { searchParams: P
   })());
   const [clients, users, existing] = await Promise.all([getClientOptions(), getUserOptions(), proposal ? findProjectByProposal(proposal.id) : null]);
 
+  const opportunityId = proposal ? null : (paramId(params.oportunidade) ?? null);
   const clientId = proposal?.clientId ?? paramId(params.cliente) ?? null;
   const defaults: Omit<ProjectInput, "proposalId"> & { proposalId: number | null } = {
     title: proposal?.title ?? "",
@@ -48,7 +49,7 @@ export default async function NewProjectPage({ searchParams }: { searchParams: P
       <PageHeader title="Novo projeto" description="Cadastre o trabalho para acompanhar etapas, prazos, arquivos e entregas." back={{ href: "/painel/projetos", label: "Projetos" }} />
       <div className="max-w-3xl">
         <ProjectForm
-          action={createProjectAction}
+          action={opportunityId ? createProjectFromOpportunityAction.bind(null, opportunityId) : createProjectAction}
           defaults={defaults}
           clients={clients}
           users={users}

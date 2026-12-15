@@ -7,6 +7,7 @@
  * - `REMINDERS_TIMER=off` desliga (para quem prefere chamar `scripts/reminders.ts` pelo cron). Rodar os dois ao
  *   mesmo tempo é seguro: o índice único das entregas impede o envio em dobro.
  */
+import { syncAlerts } from "@/server/alerts";
 import "server-only";
 import { pruneReadNotifications } from "./index";
 import { pruneVisitData } from "@/server/metrics/retention";
@@ -27,6 +28,11 @@ export async function runReminderTick(state: State = (holder.__nosReminders ??= 
     const result = await dispatchAgendaReminders();
     if (result.notifications > 0 || result.emails > 0 || result.emailFailures > 0) {
       console.info(`[lembretes] ${result.notifications} aviso(s) no painel, ${result.emails} e-mail(s) enviado(s), ${result.emailFailures} não enviado(s)`);
+    }
+    // alertas de acompanhamento: no começo de cada hora (e na primeira passada do processo); a passada é idempotente
+    if (state.runs === 0 || new Date().getUTCMinutes() < 5) {
+      const alerts = await syncAlerts();
+      if (alerts.notified > 0 || alerts.obsolete > 0) console.info(`[alertas] ${alerts.fresh} novo(s), ${alerts.notified} aviso(s) no painel, ${alerts.obsolete} cancelado(s)`);
     }
     if (state.runs % PRUNE_EVERY === 0) {
       await pruneReminderDeliveries();

@@ -21,11 +21,13 @@ type Props = {
   clients: { value: number; label: string }[];
   templates: { id: number; name: string; modality: ProposalModality; title: string }[];
   defaultClientId: number | null;
+  /** Oportunidade de origem: o orçamento entra nela (se o cliente escolhido for o mesmo). */
+  opportunityId?: number | null;
   defaultTemplateId: number | null;
   defaults: { validUntil: string; entryPercent: number };
 };
 
-export function NewProposalForm({ clients, templates, defaultClientId, defaultTemplateId, defaults }: Props) {
+export function NewProposalForm({ clients, templates, defaultClientId, opportunityId, defaultTemplateId, defaults }: Props) {
   const initialTemplate = templates.find((template) => template.id === defaultTemplateId) ?? null;
   const [templateId, setTemplateId] = useState<string>(initialTemplate ? String(initialTemplate.id) : "");
   const [modality, setModality] = useState<ProposalModality>(initialTemplate?.modality ?? "casamento");
@@ -33,7 +35,7 @@ export function NewProposalForm({ clients, templates, defaultClientId, defaultTe
   const template = templates.find((item) => String(item.id) === templateId) ?? null;
 
   return (
-    <ActionForm action={createProposalAction}>
+    <ActionForm action={createProposalAction} hidden={opportunityId ? { opportunityId } : undefined}>
       <Field group name="modality" label="Modalidade" required>
         <RadioCards
           name="modality"

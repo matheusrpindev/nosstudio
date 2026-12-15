@@ -6,14 +6,14 @@ import { requireAdmin } from "@/lib/auth";
 import { smtpConfigured } from "@/lib/env";
 import { listActiveRecipients } from "@/server/config/overview";
 import { getSetting } from "@/server/settings";
-import { NotificationsForm } from "./form";
+import { AlertRulesForm, NotificationsForm } from "./form";
 
 export const metadata: Metadata = { title: "Notificações" };
 export const instant = false;
 
 export default async function NotificationsPage() {
   await requireAdmin();
-  const [settings, activeUsers] = await Promise.all([getSetting("notifications"), listActiveRecipients()]);
+  const [settings, activeUsers, alertRules] = await Promise.all([getSetting("notifications"), listActiveRecipients(), getSetting("alerts")]);
   const configured = smtpConfigured();
   const recipients = settings.leadEmails.length > 0 ? settings.leadEmails : activeUsers.map((user) => user.email);
 
@@ -38,7 +38,7 @@ export default async function NotificationsPage() {
 
       <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr] lg:items-start">
         <Card flush>
-          <CardHeader title="Novo lead" description="Aviso quando alguém envia o formulário do site." />
+          <CardHeader title="Novo lead" description="Aviso quando alguém envia o formulário do site. No sino do painel o aviso aparece sempre, para quem vê os leads; aqui você escolhe o e-mail." />
           <CardSection>
             <NotificationsForm defaults={{ notifyOnLead: settings.notifyOnLead, leadEmails: settings.leadEmails }} />
           </CardSection>
@@ -64,6 +64,15 @@ export default async function NotificationsPage() {
           </CardSection>
         </Card>
       </div>
+      <Card flush className="mt-4 max-w-3xl">
+        <CardHeader
+          title="Alertas de acompanhamento"
+          description="Sugestões que aparecem em Alertas e no sino para a equipe — nada é enviado ao cliente automaticamente. Em cada prazo, 0 desliga a regra. Atrasos (recebimento ou entrega vencidos) sempre aparecem."
+        />
+        <CardSection>
+          <AlertRulesForm defaults={alertRules} />
+        </CardSection>
+      </Card>
     </>
   );
 }

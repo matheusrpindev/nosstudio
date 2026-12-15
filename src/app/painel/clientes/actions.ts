@@ -15,11 +15,12 @@ import { actionError, actionOk, type ActionState } from "@/lib/action-state";
 import { logAudit } from "@/lib/audit";
 import { requirePermission } from "@/lib/auth";
 import { seesInternalNotes } from "@/lib/permissions";
-import { CLIENT_KINDS, CLIENT_STATUS_LABELS, CLIENT_STATUSES, CONTACT_SOURCES, INTERACTION_KINDS, SERVICE_INTERESTS } from "@/lib/domain";
+import { STRATEGY_FIELDS, CLIENT_KINDS, CLIENT_STATUS_LABELS, CLIENT_STATUSES, CONTACT_SOURCES, INTERACTION_KINDS, SERVICE_INTERESTS } from "@/lib/domain";
 import { isISODate } from "@/lib/dates";
 import { isValidPhone, onlyDigits } from "@/lib/format";
 import { f, formToObject, jsonField, parseForm, parseInput } from "@/server/action";
-import { addInteraction, createClient, deleteClient, getClient, setClientStatus, updateClient, type ClientInput } from "@/server/clients/admin";
+import { normalizeStrategy, normalizeStrategyShare } from "@/lib/strategy";
+import { addInteraction, createClient, deleteClient, getClient, setClientStatus, setClientStrategy, updateClient, type ClientInput } from "@/server/clients/admin";
 import { localDateTimeToDate } from "@/server/clients/local-time";
 
 const idSchema = z.object({ id: f.id("Cliente inválido.") });
@@ -134,6 +135,23 @@ export async function updateClientAction(_prev: ActionState, formData: FormData)
   redirect(`/painel/clientes/${id.data.id}`);
 }
 
+/** Página "Estratégia" da ficha: os textos e quais campos a equipe escalada pode ver. */
+export async function updateClientStrategyAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const user = await requirePermission("clientes", "editar");
+  const id = parseForm(idSchema, formData);
+  if (!id.ok) return id.state;
+  const raw = formToObject(formData);
+  const strategy = normalizeStrategy(raw);
+  const share = normalizeStrategyShare(
+    STRATEGY_FIELDS.filter((field) => formData.has(`share_${field}`)),
+    strategy,
+  );
+  if (!(await setClientStrategy(id.data.id, strategy, share))) return actionError("Este cliente não existe mais.");
+  await logAudit({ user, action: "update", entity: "client", entityId: id.data.id, summary: `Atualizou a estratégia do cliente (${share.length} ${share.length === 1 ? "campo liberado" : "campos liberados"} à equipe)` });
+  await flashToast("Estratégia salva.");
+  redirect(`/painel/clientes/${id.data.id}`);
+}
+
 function formToValues(formData: FormData): Record<string, string> {
   const values: Record<string, string> = {};
   for (const [key, value] of Object.entries(formToObject(formData))) if (typeof value === "string") values[key] = value;
@@ -141,27 +159,6 @@ function formToValues(formData: FormData): Record<string, string> {
 }
 
 // ---------------------------------------------------------------------- status
-/** Chamada pelo funil (Board): recebe `(id, coluna)` direto, não um FormData. A mensagem de erro aparece acima do quadro. */
-export async function moveClientAction(cardId: number, toColumnId: string): Promise<ActionState> {
-  const user = await requirePermission("clientes", "editar");
-  const parsed = parseInput(z.object({ id: f.id("Cliente inválido."), status: z.enum(CLIENT_STATUSES, { error: "Etapa inválida." }) }), { id: cardId, status: toColumnId });
-  if (!parsed.ok) return actionError(parsed.state.message ?? "Movimento inválido.");
-
-  const result = await setClientStatus(parsed.data.id, parsed.data.status, user.id);
-  if (!result) return actionError("Este cliente não existe mais.");
-  if (result.statusChanged) {
-    await logAudit({
-      user,
-      action: "status",
-      entity: "client",
-      entityId: parsed.data.id,
-      summary: `Status do cliente: ${CLIENT_STATUS_LABELS[result.statusChanged.from]} → ${CLIENT_STATUS_LABELS[result.statusChanged.to]} (funil)`,
-    });
-  }
-  refresh();
-  return actionOk();
-}
-
 const statusSchema = z
   .object({
     id: f.id("Cliente inválido."),

@@ -6,9 +6,10 @@ import "server-only";
 import { and, count, desc, eq, or, sql, type SQL } from "drizzle-orm";
 import { db } from "@/db";
 import { clients, contracts, projects, proposals, type Contract } from "@/db/schema";
-import type { ISODate } from "@/lib/dates";
+import { todayISO, type ISODate } from "@/lib/dates";
 import type { ContractKind, ContractStatus } from "@/lib/domain";
 import { deleteMedia, findMediaUsage, getMediaById } from "@/server/media";
+import { advanceOpportunity } from "@/server/opportunities";
 import { loadPublicProposal } from "@/server/proposals/source";
 import { buildContractFieldValues, fillContractFields, type ContractFieldValues } from "./fields";
 
@@ -212,8 +213,17 @@ async function releaseMedia(mediaId: number | null | undefined): Promise<void> {
   if ((await findMediaUsage(mediaId)).length === 0) await deleteMedia(mediaId);
 }
 
+/** Contrato assinado: a negociação da proposta vinculada vira "Ganho" (só para a frente; ver `src/lib/opportunities.ts`). */
+async function signalSigned(contract: Contract, wasSigned: boolean): Promise<void> {
+  if (contract.status !== "assinado" || wasSigned || !contract.proposalId) return;
+  const [proposal] = await db.select({ opportunityId: proposals.opportunityId, number: proposals.number }).from(proposals).where(eq(proposals.id, contract.proposalId));
+  if (!proposal?.opportunityId) return;
+  await db.transaction((tx) => advanceOpportunity(tx, { opportunityId: proposal.opportunityId, event: "contrato_assinado", reason: `contrato da proposta ${proposal.number} assinado`, userId: null, today: todayISO() }));
+}
+
 export async function createContract(input: ContractInput): Promise<Contract> {
   const [row] = await db.insert(contracts).values({ ...input, isTemplate: false }).returning();
+  await signalSigned(row, false);
   return row;
 }
 
@@ -222,15 +232,18 @@ export async function updateContract(id: number, input: ContractInput): Promise<
   if (!existing) return null;
   const [row] = await db.update(contracts).set({ ...input, updatedAt: new Date() }).where(eq(contracts.id, id)).returning();
   if (existing.fileMediaId && existing.fileMediaId !== input.fileMediaId) await releaseMedia(existing.fileMediaId);
+  if (row) await signalSigned(row, existing.status === "assinado");
   return row ?? null;
 }
 
 export async function setContractStatus(id: number, status: ContractStatus): Promise<Contract | null> {
+  const [before] = await db.select({ status: contracts.status }).from(contracts).where(eq(contracts.id, id));
   const [row] = await db
     .update(contracts)
     .set({ status, updatedAt: new Date() })
     .where(and(eq(contracts.id, id), eq(contracts.isTemplate, false)))
     .returning();
+  if (row) await signalSigned(row, before?.status === "assinado");
   return row ?? null;
 }
 

@@ -32,6 +32,7 @@ export default async function NewProposalPage({ searchParams }: { searchParams: 
           clients={clients}
           templates={templates}
           defaultClientId={clientId}
+          opportunityId={clientId ? (paramId(params.oportunidade) ?? null) : null}
           defaultTemplateId={templateId}
           defaults={{ validUntil: formatDate(addDays(todayISO(), settings.validityDays)), entryPercent: settings.entryPercent }}
         />

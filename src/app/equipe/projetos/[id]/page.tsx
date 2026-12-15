@@ -74,6 +74,20 @@ export default async function EquipeProjectPage({ params }: { params: Promise<{ 
             ) : null}
           </Card>
 
+          {project.clientStrategy.length > 0 ? (
+            <Card as="section" aria-labelledby="estrategia-titulo">
+              <CardHeader id="estrategia-titulo" title="Sobre o cliente" description="O que a gestão liberou do briefing para orientar o seu trabalho." />
+              <dl className="space-y-3">
+                {project.clientStrategy.map((entry) => (
+                  <div key={entry.field}>
+                    <dt className="text-texto-suave text-[0.8125rem] font-semibold">{entry.label}</dt>
+                    <dd className="text-texto mt-0.5 text-[0.9375rem] leading-relaxed break-words whitespace-pre-line">{entry.text}</dd>
+                  </div>
+                ))}
+              </dl>
+            </Card>
+          ) : null}
+
           {project.checklist.length > 0 ? (
             <Card as="section" aria-labelledby="captacao-titulo">
               <CardHeader id="captacao-titulo" title="Lista de captação" description="O que precisa ser feito neste projeto." />

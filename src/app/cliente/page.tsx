@@ -95,7 +95,8 @@ export default async function ClienteHomePage() {
                   <span className="min-w-0 flex-1">
                     <span className="text-texto block font-semibold break-words">{item.title}</span>
                     <span className="text-texto-suave block text-[0.8125rem]">
-                      Previsão: {formatDate(item.deliveryDeadline)} ({formatRelativeDay(item.deliveryDeadline, today)})
+                      Previsão: {formatDate(item.deliveryDeadline)}
+                      {formatRelativeDay(item.deliveryDeadline, today) !== formatDate(item.deliveryDeadline) ? ` (${formatRelativeDay(item.deliveryDeadline, today)})` : ""}
                     </span>
                   </span>
                   <ArrowRight aria-hidden="true" className="text-texto-suave size-4 shrink-0" />

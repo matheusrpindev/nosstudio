@@ -32,6 +32,8 @@ import {
   type ServiceInterest,
 } from "@/lib/domain";
 import type { AgendaItem } from "@/lib/agenda/view";
+import type { ClientStrategy } from "@/db/schema";
+import type { StrategyField } from "@/lib/domain";
 import { formatDate, formatDateTime } from "@/lib/dates";
 import { formatPhone, onlyDigits } from "@/lib/format";
 import { clientNumbers } from "@/lib/proposals/calc";
@@ -40,8 +42,6 @@ import { buildCsv } from "./csv";
 import { subjectLeadsWhere } from "./subject-data";
 
 export const CLIENTS_PAGE_SIZE = 20;
-/** Teto de cartões no funil (o quadro não pagina). */
-export const FUNNEL_LIMIT = 300;
 
 // ------------------------------------------------------------------ filtros
 export type ClientFilters = {
@@ -132,18 +132,6 @@ export async function listClients(filters: ClientFilters = {}): Promise<{ rows: 
     .limit(CLIENTS_PAGE_SIZE)
     .offset((page - 1) * CLIENTS_PAGE_SIZE);
   return { rows, total, page, pageSize: CLIENTS_PAGE_SIZE };
-}
-
-/** Cartões do funil (sem paginação; o filtro de status não se aplica — as colunas JÁ são os status). */
-export async function listClientsForBoard(filters: Omit<ClientFilters, "status" | "page"> = {}): Promise<{ rows: ClientListItem[]; truncated: boolean }> {
-  const rows = await db
-    .select(listColumns)
-    .from(clients)
-    .leftJoin(users, eq(users.id, clients.ownerId))
-    .where(clientWhere(filters))
-    .orderBy(desc(clients.updatedAt), desc(clients.id))
-    .limit(FUNNEL_LIMIT + 1);
-  return { rows: rows.slice(0, FUNNEL_LIMIT), truncated: rows.length > FUNNEL_LIMIT };
 }
 
 // ---------------------------------------------------------------- exportação
@@ -478,6 +466,12 @@ export async function updateClient(id: number, input: ClientInput, userId: numbe
     }
     return { client, statusChanged: changed ? { from: before.status, to: client.status } : null };
   });
+}
+
+/** Estratégia do cliente + campos liberados à equipe escalada (já normalizados por `src/lib/strategy.ts`). */
+export async function setClientStrategy(id: number, strategy: ClientStrategy, share: StrategyField[]): Promise<boolean> {
+  const rows = await db.update(clients).set({ strategy, strategyShare: share }).where(eq(clients.id, id)).returning({ id: clients.id });
+  return rows.length > 0;
 }
 
 /** Só o status (funil e ficha). Sem mudança real: não grava nada e devolve `statusChanged: null`. */

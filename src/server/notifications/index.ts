@@ -13,7 +13,7 @@ import { db, type DbOrTx } from "@/db";
 import { notifications, type Notification } from "@/db/schema";
 import type { NotificationType } from "@/lib/domain";
 
-export type NotificationInput = { userId: number; type: NotificationType; title: string; body?: string; href?: string };
+export type NotificationInput = { userId: number; type: NotificationType; title: string; body?: string; href?: string; /** Chave do alerta de origem (ver `src/server/alerts`). */ dedupeKey?: string };
 export type NotificationView = Pick<Notification, "id" | "type" | "title" | "body" | "href" | "readAt" | "createdAt">;
 
 /** Só caminhos do próprio painel viram link (nada de URL externa nem `//host`). */
@@ -23,7 +23,7 @@ export async function createNotifications(inputs: readonly NotificationInput[], 
   if (inputs.length === 0) return 0;
   const rows = await executor
     .insert(notifications)
-    .values(inputs.map((input) => ({ userId: input.userId, type: input.type, title: input.title.slice(0, 200), body: (input.body ?? "").slice(0, 500), href: safeNotificationHref(input.href) })))
+    .values(inputs.map((input) => ({ userId: input.userId, type: input.type, title: input.title.slice(0, 200), body: (input.body ?? "").slice(0, 500), href: safeNotificationHref(input.href), dedupeKey: input.dedupeKey ?? null })))
     .returning({ id: notifications.id });
   return rows.length;
 }

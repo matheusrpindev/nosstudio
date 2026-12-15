@@ -41,6 +41,7 @@ import {
 import { formatBRL, onlyDigits } from "@/lib/format";
 import { clientNumbers } from "@/lib/proposals/calc";
 import { getSetting } from "@/server/settings";
+import { advanceOpportunity, ensureOpportunityForProposal, proposalTotalCents } from "@/server/opportunities";
 import { advanceClientInFunnel, type FunnelMove } from "./funnel";
 import { nextProposalNumber } from "./source";
 
@@ -401,6 +402,8 @@ export type NewProposalInput = {
   newClient: { name: string; whatsapp: string } | null;
   templateId: number | null;
   userId: number;
+  /** Negociação em que o orçamento entra; sem ela (ou se não for deste cliente) abre-se uma nova. */
+  opportunityId?: number | null;
 };
 
 export type NewProposalResult = { ok: true; id: number; number: string; createdClientId: number | null } | { ok: false; reason: "client_not_found" | "template_not_found" };
@@ -466,6 +469,10 @@ export async function createProposal(input: NewProposalInput): Promise<NewPropos
             targetMarginPercent: settings.targetMarginPercent,
           };
 
+      const title = input.title || template?.title || "Proposta";
+      const opportunityId = clientId
+        ? await ensureOpportunityForProposal(tx, { opportunityId: input.opportunityId, clientId, title, serviceInterest: SERVICE_BY_MODALITY[input.modality], ownerId: input.userId, userId: input.userId })
+        : null;
       const [created] = await tx
         .insert(proposals)
         .values({
@@ -475,8 +482,9 @@ export async function createProposal(input: NewProposalInput): Promise<NewPropos
           isTemplate: false,
           status: "rascunho",
           modality: input.modality,
-          title: input.title || template?.title || "Proposta",
+          title,
           clientId,
+          opportunityId,
           contactName,
           ownerId: input.userId,
           createdBy: input.userId,
@@ -658,6 +666,10 @@ export async function duplicateProposal(id: number, userId: number): Promise<Cop
           isTemplate: false,
           status: "rascunho",
           clientId: source.clientId,
+          // cópia = outra negociação com o mesmo cliente (a original segue na oportunidade dela)
+          opportunityId: source.clientId
+            ? await ensureOpportunityForProposal(tx, { clientId: source.clientId, title: source.title, serviceInterest: SERVICE_BY_MODALITY[source.modality], ownerId: source.ownerId ?? userId, userId })
+            : null,
           clientDisplayName: source.clientDisplayName,
           contactName: source.contactName,
           ownerId: source.ownerId ?? userId,
@@ -703,6 +715,7 @@ export async function createProposalVersion(id: number, userId: number): Promise
             isTemplate: false,
             status: "rascunho",
             clientId: source.clientId,
+            opportunityId: source.opportunityId,
             clientDisplayName: source.clientDisplayName,
             contactName: source.contactName,
             ownerId: source.ownerId ?? userId,
@@ -794,6 +807,18 @@ export async function setProposalStatus(id: number, status: ProposalStatus, user
             at: now,
           })
         : null;
+    // a negociação anda junto (só para a frente): enviada → "Proposta enviada"; aceita → "Assinatura"
+    if (status === "enviada" || status === "aceita") {
+      await advanceOpportunity(tx, {
+        opportunityId: proposal.opportunityId,
+        event: status === "enviada" ? "proposta_enviada" : "proposta_aceita",
+        reason: `proposta ${shortLabel(proposal)} ${status}`,
+        userId,
+        today: todayISO(now),
+        at: now,
+        valueCents: await proposalTotalCents(tx, proposal),
+      });
+    }
     return { ok: true, proposal, clientMoved } as const;
   });
 }
@@ -848,6 +873,14 @@ export async function convertProposalToProject(id: number, userId: number): Prom
       event: "projeto_criado",
       reason: `projeto criado a partir da proposta ${shortLabel(proposal)}`,
       userId,
+    });
+    await advanceOpportunity(tx, {
+      opportunityId: proposal.opportunityId,
+      event: "projeto_criado",
+      reason: `projeto criado a partir da proposta ${shortLabel(proposal)}`,
+      userId,
+      today: todayISO(),
+      projectId: project.id,
     });
     return { ok: true, projectId: project.id, created: true, clientMoved } as const;
   });

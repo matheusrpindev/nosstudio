@@ -98,7 +98,13 @@ function parseProjectForm(formData: FormData) {
   return { parsed: parseInput(projectSchema, object, values), values };
 }
 
-export async function createProjectAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+/** Projeto criado a partir de uma oportunidade (`/painel/projetos/novo?oportunidade=…`): a negociação vira "Ganho". */
+export async function createProjectFromOpportunityAction(opportunityId: number, prev: ActionState, formData: FormData): Promise<ActionState> {
+  await requirePermission("projetos", "editar");
+  return createProjectAction(prev, formData, Number.isSafeInteger(opportunityId) && opportunityId > 0 ? opportunityId : null);
+}
+
+export async function createProjectAction(_prev: ActionState, formData: FormData, opportunityId: number | null = null): Promise<ActionState> {
   const user = await requirePermission("projetos", "editar");
   const { parsed, values } = parseProjectForm(formData);
   if (!parsed.ok) return parsed.state;
@@ -107,7 +113,7 @@ export async function createProjectAction(_prev: ActionState, formData: FormData
   if (Object.keys(refErrors).length > 0) {
     return actionError(refErrors._form ?? "Confira os campos destacados.", { fieldErrors: refErrors, values });
   }
-  const { project, clientMoved } = await createProject(parsed.data, todayISO(), user.id);
+  const { project, clientMoved } = await createProject(parsed.data, todayISO(), user.id, typeof opportunityId === "number" && Number.isSafeInteger(opportunityId) && opportunityId > 0 ? opportunityId : null);
   await logAudit({
     user,
     action: "create",

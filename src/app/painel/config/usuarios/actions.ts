@@ -12,7 +12,7 @@ import { requirePermission } from "@/lib/auth";
 import { USER_ROLE_LABELS, USER_ROLES } from "@/lib/domain";
 import { f, formToObject, jsonField, parseForm } from "@/server/action";
 import { linkClientUser, unlinkClientUser } from "@/server/access/members";
-import { createUser, resetUserPassword, setUserActive, setUserPermissions, updateUser } from "@/server/config/users";
+import { createUser, resetUserPassword, setUserActive, setUserHourlyCost, setUserPermissions, updateUser } from "@/server/config/users";
 import { getSetting } from "@/server/settings";
 
 /** O que a tela recebe depois de criar/redefinir: a senha temporária, mostrada uma única vez. */
@@ -138,6 +138,23 @@ export async function setUserPermissionsAction(_prev: ActionState, formData: For
   });
   refresh();
   return actionOk("Permissões atualizadas.");
+}
+
+const hourlyCostSchema = z.object({ id: f.id("Conta inválida."), hourlyCost: f.optionalMoney() });
+
+/**
+ * Custo interno por hora de uma pessoa (resultado real dos projetos). É dado financeiro interno: só quem edita
+ * usuários (admin, sócio) grava, e o valor nunca sai do painel. Sem valor de mercado no texto da auditoria.
+ */
+export async function setUserHourlyCostAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const admin = await requirePermission("usuarios", "editar");
+  const parsed = parseForm(hourlyCostSchema, formData);
+  if (!parsed.ok) return parsed.state;
+  const updated = await setUserHourlyCost(parsed.data.id, parsed.data.hourlyCost ?? 0);
+  if (!updated) return actionError("Esta conta não existe mais.");
+  await logAudit({ user: admin, action: "update", entity: "user", entityId: updated.id, summary: `Alterou o custo interno por hora de ${updated.name}` });
+  refresh();
+  return actionOk("Custo por hora salvo.");
 }
 
 // ------------------------------------------------------- acessos do cliente

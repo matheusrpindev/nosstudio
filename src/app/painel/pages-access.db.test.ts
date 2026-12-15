@@ -116,6 +116,7 @@ const PAGES: Record<string, string> = {
   "page.tsx": "painel",
   "[...resto]/page.tsx": "painel",
   "ajuda/page.tsx": "painel",
+  "alertas/page.tsx": "painel",
   "conta/page.tsx": "painel",
   "conta/senha/page.tsx": "painel",
   "notificacoes/page.tsx": "painel",
@@ -130,6 +131,12 @@ const PAGES: Record<string, string> = {
   "clientes/[id]/page.tsx": "clientes:ver",
   "clientes/novo/page.tsx": "clientes:editar",
   "clientes/[id]/editar/page.tsx": "clientes:editar",
+  "clientes/[id]/estrategia/page.tsx": "clientes:editar",
+  "indicadores/page.tsx": "clientes:ver",
+  "oportunidades/page.tsx": "clientes:ver",
+  "oportunidades/[id]/page.tsx": "clientes:ver",
+  "oportunidades/novo/page.tsx": "clientes:editar",
+  "oportunidades/[id]/editar/page.tsx": "clientes:editar",
 
   "orcamentos/page.tsx": "propostas:ver",
   "orcamentos/[id]/page.tsx": "propostas:ver",
@@ -343,10 +350,11 @@ describe("páginas do painel: a tabela página → guarda", () => {
     expect(await count("cliente")).toBe(0);
     expect(await count("admin")).toBe(total);
     expect(await count("socio")).toBe(total);
-    // funcionário: visão geral, não-encontrada, ajuda, conta, troca de senha, notificações, lista de projetos e
+    // funcionário: visão geral, não-encontrada, ajuda, alertas (só os dos módulos que ele vê por inteiro: nenhum),
+    // conta, troca de senha, notificações, lista de projetos e
     // tarefas (o detalhe de um projeto só abre para os projetos DELE — aqui o id não existe). As páginas da
     // agenda ficam fora desta tabela: o alcance dele lá é testado em src/server/agenda/funcionario.db.test.ts
-    expect(await count("funcionario")).toBe(8);
+    expect(await count("funcionario")).toBe(9);
     const tecnico = await count("tecnico");
     const gestor = await count("gestor");
     expect(tecnico).toBeLessThan(total);

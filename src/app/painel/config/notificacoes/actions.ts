@@ -6,7 +6,7 @@ import { actionOk, type ActionState } from "@/lib/action-state";
 import { logAudit } from "@/lib/audit";
 import { requireAdmin } from "@/lib/auth";
 import { isValidEmail } from "@/lib/format";
-import { f, jsonField, parseInput } from "@/server/action";
+import { f, jsonField, parseForm, parseInput } from "@/server/action";
 import { saveSetting } from "@/server/settings";
 
 const emailSchema = z
@@ -47,4 +47,33 @@ export async function saveNotificationsAction(_prev: ActionState, formData: Form
   });
   refresh();
   return actionOk("Notificações salvas.");
+}
+
+// ------------------------------------------------------------- regras dos alertas
+const whole = (max: number, label: string) =>
+  z
+    .string()
+    .trim()
+    .transform((v) => (v === "" ? 0 : Number(v)))
+    .refine((v) => Number.isInteger(v) && v >= 0 && v <= max, `${label}: informe um número inteiro de 0 a ${max}.`);
+
+const alertSchema = z.object({
+  draftHours: whole(720, "Rascunho parado"),
+  sentDays: whole(90, "Sem resposta"),
+  dueDays: whole(30, "Antes do vencimento"),
+  inactiveDays: whole(730, "Cliente parado"),
+  staleDays: whole(90, "Sem retorno"),
+  suggestProject: f.checkbox(),
+  suggestReview: f.checkbox(),
+});
+
+/** Regras dos alertas de acompanhamento (sugestões internas; nada é enviado ao cliente). 0 desliga a regra. */
+export async function saveAlertRulesAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const user = await requireAdmin();
+  const parsed = parseForm(alertSchema, formData);
+  if (!parsed.ok) return parsed.state;
+  await saveSetting("alerts", parsed.data, user.id);
+  await logAudit({ user, action: "update", entity: "settings", entityId: "alerts", summary: "Alterou as regras dos alertas de acompanhamento" });
+  refresh();
+  return actionOk("Regras dos alertas salvas.");
 }

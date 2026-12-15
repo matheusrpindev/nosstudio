@@ -13,6 +13,8 @@ import { DateInput, Input, Select } from "@/components/ui/input";
 import { PageHeader } from "@/components/ui/page-header";
 import { DateText, Money } from "@/components/ui/text";
 import { canEverywhere } from "@/lib/auth";
+import { canSeeProjectResult, getProjectResult } from "@/server/projects/result";
+import { ProjectResultCard } from "../_components/project-result";
 import { cn } from "@/lib/cn";
 import { todayISO } from "@/lib/dates";
 import {
@@ -79,13 +81,15 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
   };
 
   const today = todayISO();
-  const [tasks, events, contracts, finance, reviewThreads, activity] = await Promise.all([
+  // custos e margem são internos: quem não pode ver nem tem os números consultados
+  const [tasks, events, contracts, finance, reviewThreads, activity, result] = await Promise.all([
     canSeeTasks ? listProjectTasks(id) : [],
     sees.agenda ? listProjectEvents(user, id, today) : [],
     sees.contracts ? listProjectContracts(id) : [],
     sees.finance ? listProjectFinance(id) : [],
     listReviewThreads([id]),
     getProjectActivity(id),
+    canSeeProjectResult(user) ? getProjectResult(id) : null,
   ]);
   const links = projectLinkEntries(project);
   const openTasks = tasks.filter((task) => !task.done).length;
@@ -378,6 +382,8 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
               )}
             </Card>
           ) : null}
+
+          {result ? <ProjectResultCard view={result} /> : null}
 
           {sees.finance ? (
             <Card as="section" aria-labelledby="financeiro-titulo">

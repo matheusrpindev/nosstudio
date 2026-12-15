@@ -117,7 +117,22 @@ O que o painel **não** faz sozinho:
 - não mexe em clientes **Perdido** ou **Cancelado** (quem decide reabrir é você) nem em quem já está em **Finalizado**. Se um cliente antigo voltar, mova-o à mão;
 - não passa ninguém para **Negociação**, **Finalizado**, **Perdido** ou **Cancelado**: essas etapas são sempre suas.
 
-Mover à mão continua valendo a qualquer momento: na aba **Funil** de Clientes, arraste o cartão (ou use **Mover para…** no celular), ou mude o status na ficha. Cada mudança fica registrada no histórico. Ao marcar como **Perdido**, o painel pede o motivo.
+Mover à mão continua valendo a qualquer momento: mude o status na ficha (bloco **Andamento**). Cada mudança fica registrada no histórico. Ao marcar como **Perdido**, o painel pede o motivo. O status do cliente diz em que pé está o **relacionamento**; o funil comercial, com cartões para arrastar, é o de **Oportunidades** (abaixo) — o botão **Funil** de Clientes leva para lá.
+
+#### Oportunidades (o funil das negociações)
+
+Cada negociação é uma **oportunidade**, separada do cliente e do projeto. Assim a mesma empresa pode ter um projeto em edição e uma proposta nova em negociação ao mesmo tempo, e fechar uma não mexe na outra. A etapa **comercial** fica na oportunidade; a etapa **operacional**, no projeto.
+
+- Etapas: **Novo contato**, **Atendimento**, **Proposta enviada**, **Negociação**, **Assinatura**, **Ganho** e **Perdido** (com motivo obrigatório, informado na ficha da oportunidade).
+- Em **Oportunidades** há **Lista** e **Funil**. No funil, arraste o cartão ou use **Mover para…** no celular; ganhas e perdidas ficam visíveis por 30 dias.
+- Cada oportunidade tem **responsável**, **valor estimado**, **próxima ação** com data e o próprio histórico (que também aparece na ficha do cliente). As etiquetas **Sem responsável**, **Sem próxima ação**, **Próxima ação atrasada** e **Sem retorno** mostram o que está faltando, e o filtro **Situação** separa essas e as que vencem na semana.
+- **A oportunidade anda sozinha, só para a frente**: orçamento marcado como **enviado** → *Proposta enviada*; **aceito** → *Assinatura*; contrato **assinado** ou projeto criado → *Ganho*. **Rascunho não conta como proposta enviada.**
+- Converter um lead em cliente já abre a primeira oportunidade. Um orçamento novo entra na negociação escolhida (botão **Novo orçamento** dentro da oportunidade) ou abre uma nova.
+- Os clientes que já existiam ganharam uma oportunidade cada, na etapa correspondente ao status antigo, com os orçamentos e o histórico ligados a ela.
+
+#### Estratégia do cliente
+
+Na ficha, o bloco **Estratégia** guarda público, objetivos, posicionamento, concorrentes, tom de voz, restrições, referências, fontes, paleta, redes e métricas. Em **Editar**, marque **Mostrar à equipe escalada** só nos campos que a equipe precisa: eles aparecem em "Sobre o cliente" na Área da Equipe, nos projetos desse cliente. O que não estiver marcado fica só no painel, e o cliente não vê nada disso.
 
 #### Acessos do cliente
 
@@ -501,6 +516,29 @@ Em **Editar site › Visão geral**, o painel calcula as pendências e mostra "A
 Na **Visão geral** do painel (a tela inicial), os administradores veem também um aviso se o **envio de e-mail (SMTP)** não estiver configurado. Sem ele, o aviso de novo lead e a recuperação de senha por e-mail não funcionam (veja o documento Contas e serviços).
 
 Antes de divulgar, confira também o site no celular e teste o formulário de contato com um pedido de verdade seu.
+
+## Alertas e indicadores
+
+### Alertas
+
+Em **Alertas** o painel lista o que pede atenção, calculado a partir dos dados: orçamento parado em rascunho, orçamento enviado sem resposta, orçamento perto de vencer, recebimento próximo ou atrasado, entrega próxima ou atrasada, negociação fechada **sem projeto** (sugere criar), projeto entregue **sem pedido de avaliação** e cliente **sem trabalho ativo** há muito tempo (sugere retomar).
+
+- **Nada é enviado ao cliente.** São lembretes para vocês; cada alerta novo também aparece uma vez no sino, para o responsável (ou para os administradores, quando não há responsável).
+- O alerta **some sozinho** quando o motivo deixa de existir (o orçamento foi respondido, a parcela foi recebida…) e **não se repete**. **Dispensar** tira da lista para todos.
+- Cada pessoa vê só os alertas dos módulos que ela enxerga por inteiro.
+- Os prazos são ajustáveis em **Configurações › Notificações › Regras dos alertas**: horas em rascunho (padrão 24), dias sem resposta (3), dias antes do vencimento (2), dias sem trabalho ativo (90), dias sem retorno numa negociação (7), e as sugestões de criar projeto e pedir avaliação.
+- Pedido novo pelo site também gera um aviso no sino para quem vê Leads (sem dados da pessoa no aviso).
+
+### Indicadores
+
+**Indicadores** resume o comercial, com filtros de **período**, **origem**, **serviço** e **responsável**: clientes ativos, novos e recorrentes; valor em aberto; ticket médio; **conversão** (ganhos ÷ ganhos + perdas) e pendências. Quem vê o Financeiro vê também o **faturamento do ano**, mês a mês, separado em recebido e a receber.
+
+### Resultado real do projeto
+
+Na página do projeto, o cartão **Resultado real** (só administradores e sócios) compara o **previsto no orçamento** com o que aconteceu: receita contratada − horas da equipe ao custo interno − freelancers − despesas − impostos − rateio de despesas fixas. **Margem = resultado ÷ receita**; recebido e a receber aparecem separados.
+
+- O **custo por hora** de cada pessoa é definido em **Configurações › Usuários** (bloco "Custo interno por hora"). Horas de quem não tem custo cadastrado aparecem, mas não custam.
+- Sem duplicar: freelancer entra pelo lançamento de "Pagamento de freelancers", não pelas horas; imposto vale o lançado e, se não houver, a estimativa do orçamento.
 
 ## Produção e gestão
 

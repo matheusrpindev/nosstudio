@@ -269,6 +269,56 @@ export const CLIENT_PIPELINE: readonly ClientStatus[] = [
 ];
 export const CLIENT_ACTIVE_STATUSES: readonly ClientStatus[] = ["fechado", "em_producao"];
 
+// ------------------------------------------------------------- oportunidades
+/**
+ * Etapa COMERCIAL de uma negociação (a etapa operacional é a do projeto — `PROJECT_STAGES`). Um cliente pode ter
+ * várias oportunidades ao mesmo tempo; cada uma tem dono, próxima ação e desfecho próprios.
+ */
+export const OPPORTUNITY_STAGES = ["novo_contato", "atendimento", "proposta_enviada", "negociacao", "assinatura", "ganho", "perdido"] as const;
+export type OpportunityStage = (typeof OPPORTUNITY_STAGES)[number];
+export const OPPORTUNITY_STAGE_LABELS = labels(OPPORTUNITY_STAGES, {
+  novo_contato: "Novo contato",
+  atendimento: "Atendimento",
+  proposta_enviada: "Proposta enviada",
+  negociacao: "Negociação",
+  assinatura: "Assinatura",
+  ganho: "Ganho",
+  perdido: "Perdido",
+});
+/** Etapas em aberto, na ordem do funil. "Ganho" e "Perdido" encerram a negociação. */
+export const OPPORTUNITY_OPEN_STAGES: readonly OpportunityStage[] = ["novo_contato", "atendimento", "proposta_enviada", "negociacao", "assinatura"];
+export const isOpenOpportunity = (stage: OpportunityStage): boolean => OPPORTUNITY_OPEN_STAGES.includes(stage);
+
+/** Estratégia do cliente (ficha): cada campo é texto livre e pode ou não ser mostrado à equipe do projeto. */
+export const STRATEGY_FIELDS = ["publico", "objetivos", "posicionamento", "concorrentes", "tom", "restricoes", "referencias", "fontes", "paleta", "redes", "metricas"] as const;
+export type StrategyField = (typeof STRATEGY_FIELDS)[number];
+export const STRATEGY_FIELD_LABELS = labels(STRATEGY_FIELDS, {
+  publico: "Público",
+  objetivos: "Objetivos",
+  posicionamento: "Posicionamento",
+  concorrentes: "Concorrentes",
+  tom: "Tom de voz",
+  restricoes: "Restrições",
+  referencias: "Referências",
+  fontes: "Fontes",
+  paleta: "Paleta de cores",
+  redes: "Redes sociais",
+  metricas: "Métricas acompanhadas",
+});
+export const STRATEGY_FIELD_HINTS: Record<StrategyField, string> = {
+  publico: "Quem o cliente quer alcançar.",
+  objetivos: "O que ele espera do trabalho.",
+  posicionamento: "Como quer ser percebido.",
+  concorrentes: "Com quem disputa atenção.",
+  tom: "Como a marca fala.",
+  restricoes: "O que não pode aparecer ou ser dito.",
+  referencias: "Links e exemplos de que ele gosta.",
+  fontes: "Tipografias da marca.",
+  paleta: "Cores da marca (nomes ou códigos).",
+  redes: "Perfis e endereços.",
+  metricas: "Números que ele acompanha.",
+};
+
 export const INTERACTION_KINDS = ["nota", "whatsapp", "ligacao", "reuniao", "email", "status"] as const;
 export type InteractionKind = (typeof INTERACTION_KINDS)[number];
 export const INTERACTION_KIND_LABELS = labels(INTERACTION_KINDS, {
@@ -500,12 +550,14 @@ export const AGENDA_WORKDAY = { start: "08:00", end: "20:00" } as const;
  * Tipos de notificação interna (central de notificações — briefing v2, seção 30). Por enquanto só a agenda
  * envia; cada módulo que passar a notificar acrescenta o seu tipo aqui.
  */
-export const NOTIFICATION_TYPES = ["agenda_lembrete", "aprovacao", "envio_equipe"] as const;
+export const NOTIFICATION_TYPES = ["agenda_lembrete", "aprovacao", "envio_equipe", "lead_novo", "alerta"] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 export const NOTIFICATION_TYPE_LABELS = labels(NOTIFICATION_TYPES, {
   agenda_lembrete: "Lembrete da agenda",
   aprovacao: "Aprovação do cliente",
   envio_equipe: "Envio da equipe",
+  lead_novo: "Novo lead",
+  alerta: "Alerta de acompanhamento",
 });
 
 // ---------------------------------------------------------------- aprovação por versão (Área do Cliente)

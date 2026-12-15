@@ -41,6 +41,8 @@ export const ENTITY_LABELS: Record<string, string> = {
   brand_asset: "Marca",
   client: "Cliente",
   client_interaction: "Atendimento",
+  opportunity: "Oportunidade",
+  alert: "Alerta",
   client_user: "Usuário vinculado a cliente",
   content: "Conteúdo",
   content_item: "Conteúdo",

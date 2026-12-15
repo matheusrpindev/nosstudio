@@ -13,7 +13,7 @@
 import "server-only";
 import { and, asc, count, eq, or, sql, type SQL } from "drizzle-orm";
 import { db } from "@/db";
-import { clientInteractions, clients, contentItems, contracts, financeEntries, leads, projects, proposals, tasks } from "@/db/schema";
+import { clientInteractions, clients, contentItems, contracts, financeEntries, leads, opportunities, projects, proposals, tasks } from "@/db/schema";
 import { ruleOf } from "@/lib/agenda/expand";
 import { describeRecurrence } from "@/lib/agenda/recurrence";
 import { listClientEventRecords, type AgendaViewer } from "@/server/agenda-related";
@@ -208,6 +208,25 @@ export async function exportClientSubjectData(
       .orderBy(asc(contentItems.id)),
   ]);
 
+  const opportunityRows = await db
+    .select({
+      id: opportunities.id,
+      titulo: opportunities.title,
+      servico: opportunities.serviceInterest,
+      origem: opportunities.source,
+      etapa: opportunities.stage,
+      motivoDaPerda: opportunities.lostReason,
+      valorEstimadoEmCentavos: opportunities.valueCents,
+      proximaAcao: opportunities.nextAction,
+      dataDaProximaAcao: opportunities.nextActionDate,
+      observacoesInternas: opportunities.notes,
+      abertaEm: opportunities.createdAt,
+      encerradaEm: opportunities.closedAt,
+    })
+    .from(opportunities)
+    .where(eq(opportunities.clientId, clientId))
+    .orderBy(asc(opportunities.id));
+
   const hasFile = (id: number | null) => (id ? "sim — arquivo guardado no painel" : "não");
   // Só o que QUEM EXPORTA vê por inteiro; os particulares de outras pessoas ficam de fora (ver o topo do arquivo).
   const eventRows = events.visible.map((event) => ({
@@ -249,10 +268,12 @@ export async function exportClientSubjectData(
       dataDoProximoPasso: client.nextStepDate,
       datasImportantes: client.importantDates,
       observacoesInternas: client.notes,
+      estrategia: client.strategy,
       cadastradoEm: client.createdAt,
       atualizadoEm: client.updatedAt,
     },
     historicoDeAtendimento: interactionRows,
+    negociacoes: opportunityRows,
     pedidosPeloSite: leadRows.map((lead) => ({
       id: lead.id,
       vinculadoAoCadastro: lead.clientId === client.id,

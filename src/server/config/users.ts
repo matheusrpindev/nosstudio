@@ -156,3 +156,14 @@ export async function setUserPermissions(id: number, input: unknown): Promise<Se
   const [updated] = await db.update(users).set({ permissions: overrides }).where(eq(users.id, id)).returning(columns);
   return { ok: true, user: { ...updated, permissions: parseOverrides(updated.permissions) } };
 }
+
+/** Custo interno por hora (centavos) — usado só no resultado real dos projetos. Devolve `null` se a conta não existe. */
+export async function setUserHourlyCost(id: number, hourlyCostCents: number): Promise<{ id: number; name: string } | null> {
+  const [row] = await db.update(users).set({ hourlyCostCents, updatedAt: new Date() }).where(eq(users.id, id)).returning({ id: users.id, name: users.name });
+  return row ?? null;
+}
+
+export async function getUserHourlyCost(id: number): Promise<number> {
+  const [row] = await db.select({ value: users.hourlyCostCents }).from(users).where(eq(users.id, id));
+  return row?.value ?? 0;
+}

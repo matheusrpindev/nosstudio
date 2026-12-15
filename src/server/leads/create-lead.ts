@@ -1,11 +1,14 @@
 import "server-only";
+import { eq } from "drizzle-orm";
 import { db } from "@/db";
-import { leads, type Lead } from "@/db/schema";
+import { leads, users, type Lead } from "@/db/schema";
 import { formatDate } from "@/lib/dates";
 import { SERVICE_INTEREST_LABELS } from "@/lib/domain";
 import { onlyDigits, whatsAppLink } from "@/lib/format";
 import { buildLeadRecord, type LeadFormData } from "@/lib/site/lead-form";
+import { canEverywhere, hasEnvironment } from "@/lib/permissions";
 import { recordFormSubmission } from "@/server/metrics/collect";
+import { createNotifications } from "@/server/notifications";
 
 /** Observação gravada no lead quando o formulário foi enviado rápido demais (aparece na ficha, em "Pedido"). */
 export const FAST_SUBMIT_NOTE = { label: "Atenção", value: "Enviado poucos segundos depois de abrir o formulário — pode ser automático. Confira antes de responder." } as const;
@@ -39,6 +42,7 @@ export async function createLead(data: LeadFormData, consentVersion: string, sig
     .returning();
   // métricas do site: conta o envio (só o total do dia e a página do formulário — nenhum dado do lead)
   await recordFormSubmission(lead.originPath);
+  await notifyNewLead(lead);
   return lead;
 }
 
@@ -92,4 +96,19 @@ export function leadNotificationEmail(lead: Lead, panelUrl: string): { subject: 
     `Abrir no painel: ${panelUrl}`,
   ].filter((line, index, all) => line !== "" || (index > 0 && all[index - 1] !== ""));
   return { subject: `Novo contato pelo site: ${oneLine(lead.name).slice(0, 80)}`, text: lines.join("\n") };
+}
+
+/**
+ * Aviso no SINO do painel para quem vê os leads (não depende de e-mail). Sem nome nem contato no aviso: os dados
+ * do pedido ficam só no lead (se ele for excluído, nada pessoal sobra na central de notificações).
+ * Falha aqui nunca derruba o recebimento do pedido.
+ */
+async function notifyNewLead(lead: Pick<Lead, "id" | "serviceInterest">): Promise<void> {
+  try {
+    const staff = await db.select({ id: users.id, role: users.role, permissions: users.permissions }).from(users).where(eq(users.active, true));
+    const recipients = staff.filter((person) => hasEnvironment(person.role, "painel") && canEverywhere(person, "leads", "ver"));
+    await createNotifications(recipients.map((person) => ({ userId: person.id, type: "lead_novo" as const, title: "Novo pedido pelo site", body: SERVICE_INTEREST_LABELS[lead.serviceInterest], href: `/painel/leads/${lead.id}` })));
+  } catch (error) {
+    console.error("[leads] aviso no painel não enviado:", (error as Error)?.message ?? "erro desconhecido");
+  }
 }

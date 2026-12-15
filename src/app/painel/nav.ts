@@ -4,11 +4,14 @@
  * Arquivo puro (sem servidor): pode ser importado em Client Components.
  */
 import {
+  BellRing,
   CalendarDays,
+  ChartNoAxesColumn,
   Clapperboard,
   FileSignature,
   FileText,
   Gift,
+  Handshake,
   Inbox,
   LayoutDashboard,
   LifeBuoy,
@@ -52,8 +55,10 @@ export const PANEL_NAV: readonly NavGroup[] = [
     label: "Operação",
     items: [
       { href: "/painel", label: "Visão geral", shortLabel: "Início", icon: LayoutDashboard, exact: true },
+      { href: "/painel/alertas", label: "Alertas", icon: BellRing },
       { href: "/painel/leads", label: "Leads", icon: Inbox, badge: "newLeads", module: "leads" },
       { href: "/painel/clientes", label: "Clientes", icon: Users, module: "clientes" },
+      { href: "/painel/oportunidades", label: "Oportunidades", shortLabel: "Funil", icon: Handshake, module: "clientes" },
       { href: "/painel/orcamentos", label: "Orçamentos", icon: FileText, module: "propostas" },
       { href: "/painel/agenda", label: "Agenda", icon: CalendarDays, module: "agenda" },
       { href: "/painel/projetos", label: "Projetos", icon: Clapperboard, module: "projetos" },
@@ -64,6 +69,7 @@ export const PANEL_NAV: readonly NavGroup[] = [
   {
     label: "Gestão",
     items: [
+      { href: "/painel/indicadores", label: "Indicadores", icon: ChartNoAxesColumn, module: "clientes" },
       { href: "/painel/financeiro", label: "Financeiro", icon: Wallet, module: "financeiro" },
       { href: "/painel/contratos", label: "Contratos", icon: FileSignature, module: "contratos" },
       { href: "/painel/conteudo", label: "Conteúdo", icon: Megaphone, module: "conteudo" },

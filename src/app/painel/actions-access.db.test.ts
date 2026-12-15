@@ -45,7 +45,8 @@ const NO_ACCESS = "REDIRECT:/login?aviso=sem-acesso";
 /** Ações da PRÓPRIA CONTA (valem em qualquer ambiente): não são barradas por perfil. */
 const ACCOUNT_ACTIONS = new Set(["conta/actions.ts#endOtherSessionsAction"]);
 /** Ações de QUALQUER conta do painel (`requirePanelUser`): só alcançam o que é da própria pessoa (as notificações dela). */
-const PANEL_WIDE_ACTIONS = new Set(["notificacoes/actions.ts#markAllNotificationsReadAction", "notificacoes/actions.ts#markNotificationReadAction"]);
+// `dismissAlertAction`: qualquer conta do painel, mas só dispensa alerta de módulo que ELA vê (src/server/alerts/alerts.db.test.ts)
+const PANEL_WIDE_ACTIONS = new Set(["notificacoes/actions.ts#markAllNotificationsReadAction", "notificacoes/actions.ts#markNotificationReadAction", "alertas/actions.ts#dismissAlertAction"]);
 
 function actionFiles(dir = ROOT): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {

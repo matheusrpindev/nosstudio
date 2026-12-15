@@ -7,7 +7,11 @@ import { PageHeader } from "@/components/ui/page-header";
 import { canEverywhere, requirePermission } from "@/lib/auth";
 import { USER_ROLE_DESCRIPTIONS, USER_ROLE_LABELS } from "@/lib/domain";
 import { ENVIRONMENT_LABELS, environmentsOf, hasEnvironment, isAdminRole, parseOverrides } from "@/lib/permissions";
-import { getUser } from "@/server/config/users";
+import { ActionForm, Field, SubmitButton } from "@/components/ui/form";
+import { MoneyInput } from "@/components/ui/masked-inputs";
+import { formatBRL } from "@/lib/format";
+import { getUser, getUserHourlyCost } from "@/server/config/users";
+import { setUserHourlyCostAction } from "../actions";
 import { PermissionsEditor } from "./permissions-editor";
 
 export const metadata: Metadata = { title: "Permissões" };
@@ -24,6 +28,7 @@ export default async function UserPermissionsPage({ params }: { params: Promise<
   const user = await getUser(id);
   if (!user) notFound();
 
+  const hourlyCostCents = await getUserHourlyCost(user.id);
   const overrides = parseOverrides(user.permissions);
   const isSelf = user.id === admin.id;
   const fullAccess = isAdminRole(user.role);
@@ -50,6 +55,28 @@ export default async function UserPermissionsPage({ params }: { params: Promise<
           O perfil define o ponto de partida. Abaixo você pode <strong className="text-texto">permitir</strong> ou <strong className="text-texto">negar</strong> ações específicas só para esta pessoa. Para mudar o perfil inteiro, use <em>Editar</em> na lista de usuários.
         </p>
       </Card>
+
+      {user.role !== "cliente" && user.role !== "freelancer" ? (
+        <Card as="section" aria-labelledby="custo-titulo" className="mb-4">
+          <CardHeader
+            id="custo-titulo"
+            title="Custo interno por hora"
+            description="Usado só no resultado real dos projetos: horas registradas × este valor. Fica restrito a administradores e sócios. Em branco, as horas desta pessoa não entram como custo."
+          />
+          {canEverywhere(admin, "usuarios", "editar") ? (
+            <ActionForm action={setUserHourlyCostAction} hidden={{ id: user.id }} className="flex flex-wrap items-end gap-3">
+              <Field name="hourlyCost" label="Custo por hora" optional className="w-44">
+                <MoneyInput defaultValue={hourlyCostCents > 0 ? hourlyCostCents : undefined} />
+              </Field>
+              <SubmitButton variant="secondary" pendingLabel="Salvando…">
+                Salvar
+              </SubmitButton>
+            </ActionForm>
+          ) : (
+            <p className="text-texto text-sm">{hourlyCostCents > 0 ? formatBRL(hourlyCostCents) : "Não informado."}</p>
+          )}
+        </Card>
+      ) : null}
 
       {fullAccess ? (
         <Alert tone="info" title="Acesso total, sem ajustes" className="mb-4">

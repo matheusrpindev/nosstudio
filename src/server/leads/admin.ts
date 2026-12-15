@@ -9,7 +9,7 @@
 import "server-only";
 import { and, count, desc, eq, isNull, or, sql, type SQL } from "drizzle-orm";
 import { db } from "@/db";
-import { clientInteractions, clients, leads, type Lead } from "@/db/schema";
+import { clientInteractions, clients, leads, opportunities, type Lead } from "@/db/schema";
 import { formatDate, formatDateTime, todayISO } from "@/lib/dates";
 import { CONTACT_SOURCE_LABELS, SERVICE_INTEREST_LABELS, type ContactSource, type LeadStatus, type ServiceInterest } from "@/lib/domain";
 import { onlyDigits } from "@/lib/format";
@@ -201,7 +201,12 @@ export async function convertLeadToClient(leadId: number, userId: number): Promi
         ownerId: userId,
       })
       .returning({ id: clients.id });
-    await tx.insert(clientInteractions).values({ clientId: client.id, userId, kind: "nota", content: leadRequestSummary(lead) });
+    // o pedido vira a primeira negociação do cliente (etapa comercial mora na oportunidade)
+    const [opportunity] = await tx
+      .insert(opportunities)
+      .values({ clientId: client.id, title: SERVICE_INTEREST_LABELS[lead.serviceInterest], serviceInterest: lead.serviceInterest, source: lead.source, ownerId: userId, stage: "novo_contato", leadId: lead.id })
+      .returning({ id: opportunities.id });
+    await tx.insert(clientInteractions).values({ clientId: client.id, opportunityId: opportunity.id, userId, kind: "nota", content: leadRequestSummary(lead) });
     await tx
       .update(leads)
       .set({ status: "convertido", clientId: client.id, readAt: lead.readAt ?? new Date() })

@@ -24,11 +24,13 @@ import {
   type LabeledLink,
   type Project,
   type Task,
+  opportunities,
 } from "@/db/schema";
 import type { ISODate } from "@/lib/dates";
 import { PROJECT_OPEN_STAGES, type BackupStatus, type ProjectStage, type ServiceInterest, type TaskPriority } from "@/lib/domain";
 import { inScope, type IdScope } from "@/server/access/scope";
 import { advanceClientInFunnel, type FunnelMove } from "@/server/proposals/funnel";
+import { advanceOpportunity } from "@/server/opportunities";
 import { isOpenStage, resolveDeliveredAt } from "./logic";
 
 export const PROJECTS_PAGE_SIZE = 20;
@@ -264,7 +266,7 @@ export type CreateProjectResult = { project: Project; /** O cliente andou no fun
  * Cria o projeto. Se ele nasce em andamento e tem cliente, o cliente vai para "Em produção" no funil — só para a
  * frente e só se estiver no funil ativo (regras em `src/server/proposals/funnel-logic.ts`); a mudança fica no histórico dele.
  */
-export async function createProject(input: ProjectInput, today: ISODate, userId: number | null = null): Promise<CreateProjectResult> {
+export async function createProject(input: ProjectInput, today: ISODate, userId: number | null = null, opportunityId: number | null = null): Promise<CreateProjectResult> {
   return db.transaction(async (tx) => {
     const [project] = await tx
       .insert(projects)
@@ -277,8 +279,14 @@ export async function createProject(input: ProjectInput, today: ISODate, userId:
         .update(proposals)
         .set({ projectId: project.id })
         .where(and(eq(proposals.id, project.proposalId), isNull(proposals.projectId)));
-      const [proposal] = await tx.select({ number: proposals.number, version: proposals.version }).from(proposals).where(eq(proposals.id, project.proposalId));
+      const [proposal] = await tx.select({ number: proposals.number, version: proposals.version, opportunityId: proposals.opportunityId }).from(proposals).where(eq(proposals.id, project.proposalId));
       if (proposal) origin = ` a partir da proposta ${proposal.number}${proposal.version > 1 ? ` v${proposal.version}` : ""}`;
+      opportunityId ??= proposal?.opportunityId ?? null;
+    }
+    // a negociação de origem vira "Ganho" e passa a apontar para o projeto (só se for do mesmo cliente)
+    if (opportunityId && project.clientId) {
+      const [own] = await tx.select({ id: opportunities.id }).from(opportunities).where(and(eq(opportunities.id, opportunityId), eq(opportunities.clientId, project.clientId)));
+      if (own) await advanceOpportunity(tx, { opportunityId: own.id, event: "projeto_criado", reason: `projeto “${project.title}” criado${origin}`, userId, today, projectId: project.id });
     }
     // projeto registrado já entregue ou cancelado não põe o cliente "em produção"
     const clientMoved = isOpenStage(project.stage)

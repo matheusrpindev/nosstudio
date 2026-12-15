@@ -134,6 +134,15 @@ scripts/                    migrate.ts, seed.ts, create-user.ts
   contadores e a avaliação nunca vão. O link só abre com status `publicado` e dentro da validade (`isDeliveryLive`);
   o acompanhamento guarda só totais (sem IP nem identificador) e a capa só é pública enquanto a entrega está no ar.
   Depoimento e uso de imagem têm autorizações separadas, desmarcadas, e nada é publicado sem revisão dos sócios.
+- **Oportunidades** (`/painel/oportunidades`, módulo `clientes`): a etapa COMERCIAL mora em `opportunities.stage`; a
+  operacional, no projeto. Um cliente tem várias. Só anda por `advanceOpportunity` (para a frente; regras puras em
+  `src/lib/opportunities.ts`), chamado dentro da transação de proposta/contrato/projeto; rascunho ≠ proposta enviada.
+- **Alertas** (`src/lib/alerts.ts` + `src/server/alerts`): são CALCULADOS dos dados, com chave estável (sem duplicata;
+  obsoleto some). `alert_states` é só a trava do sino e a dispensa. Nunca enviam nada ao cliente. Tipo novo entra em
+  `ALERT_KINDS` com o módulo em `ALERT_MODULE` (quem não vê o módulo inteiro não vê o alerta).
+- **Custos e margens reais** (`getProjectResult`, custo/hora em `users.hourlyCostCents`): só para `canSeeProjectResult`
+  (financeiro inteiro + acesso integral) — nem consulte para os demais. Estratégia do cliente: a Área da Equipe recebe
+  apenas `sharedStrategy` (`src/lib/strategy.ts`).
 - LGPD: dados de leads/clientes só no painel; consentimento registrado com data e versão da política.
 - Medição de visitas (método em `src/server/metrics/collect.ts`): própria, **sem serviço de terceiros, sem cookie e
   sem gravar IP nem user-agent** — só o código do visitante do dia (HMAC com sal diário, apagado na virada) e totais

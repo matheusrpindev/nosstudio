@@ -9,7 +9,8 @@
 import "server-only";
 import { and, asc, eq } from "drizzle-orm";
 import { db } from "@/db";
-import { projectMembers, projects, type ChecklistItem, type Project } from "@/db/schema";
+import { clients, projectMembers, projects, type ChecklistItem, type Client, type Project } from "@/db/schema";
+import { sharedStrategy, type StrategyEntry } from "@/lib/strategy";
 import type { ProjectStage, ServiceInterest } from "@/lib/domain";
 import { canAccessProject, inScope, projectScope, type AccessUser } from "./scope";
 
@@ -27,6 +28,8 @@ export type TeamProjectView = {
   referencesUrl: string;
   /** Orientações escritas PARA a equipe (não são as notas internas da administração). */
   teamBrief: string;
+  /** Estratégia do cliente: SÓ os campos que a gestão liberou na ficha (`sharedStrategy`). */
+  clientStrategy: StrategyEntry[];
   /** A participação DA PRÓPRIA pessoa (papel e o que pode) — nunca a dos colegas. */
   membership: { role: string; canEdit: boolean; canDownload: boolean; canUpload: boolean };
 };
@@ -56,7 +59,7 @@ export function toClientProjectView(project: Project): ClientProjectView {
   };
 }
 
-export function toTeamProjectView(project: Project, membership: TeamProjectView["membership"]): TeamProjectView {
+export function toTeamProjectView(project: Project, membership: TeamProjectView["membership"], client?: Pick<Client, "strategy" | "strategyShare"> | null): TeamProjectView {
   return {
     id: project.id,
     title: project.title,
@@ -69,6 +72,7 @@ export function toTeamProjectView(project: Project, membership: TeamProjectView[
     checklist: project.checklist,
     referencesUrl: project.referencesUrl,
     teamBrief: project.teamBrief,
+    clientStrategy: client ? sharedStrategy(client.strategy, client.strategyShare) : [],
     membership,
   };
 }
@@ -99,7 +103,9 @@ export async function getTeamProjectView(user: AccessUser, projectId: number): P
     .where(and(eq(projectMembers.projectId, projectId), eq(projectMembers.userId, user.id), eq(projectMembers.canView, true)));
   if (!row) return null;
   const { role, canEdit, canDownload, canUpload } = row.member;
-  return toTeamProjectView(row.project, { role, canEdit, canDownload, canUpload });
+  const clientId = row.project.clientId;
+  const [client] = clientId ? await db.select({ strategy: clients.strategy, strategyShare: clients.strategyShare }).from(clients).where(eq(clients.id, clientId)) : [];
+  return toTeamProjectView(row.project, { role, canEdit, canDownload, canUpload }, client);
 }
 
 /** Área da Equipe: os projetos em que a pessoa é membro (com "ver"). */

@@ -295,7 +295,7 @@ describe("o que um perfil externo consegue LER de um projeto", () => {
   it("equipe: só os campos permitidos, do próprio projeto, com a própria participação", async () => {
     const view = await getTeamProjectView(who.freeA, PA1);
     expect(Object.keys(view ?? {}).sort()).toEqual(
-      ["checklist", "deliveryDeadline", "eventDate", "id", "location", "membership", "referencesUrl", "serviceType", "shootDeadline", "stage", "teamBrief", "title"].sort(),
+      ["checklist", "clientStrategy", "deliveryDeadline", "eventDate", "id", "location", "membership", "referencesUrl", "serviceType", "shootDeadline", "stage", "teamBrief", "title"].sort(),
     );
     expect(view?.membership).toEqual({ role: "Fotógrafo", canEdit: false, canDownload: false, canUpload: true });
     expect(await getTeamProjectView(who.freeA, PB1)).toBeNull();

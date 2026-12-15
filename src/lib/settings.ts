@@ -36,7 +36,28 @@ const notifications = z.object({
   leadEmails: z.array(z.string().trim().toLowerCase().max(160)).max(10),
 });
 
-export const settingsSchemas = { proposal, finance, notifications } as const;
+/**
+ * Regras dos ALERTAS de acompanhamento (briefing 14/12, p. 6). São só sugestões para a equipe: nada é enviado ao
+ * cliente automaticamente. Cada regra pode ser desligada (0 = desligada nos campos de prazo).
+ */
+const alerts = z.object({
+  /** Orçamento parado em rascunho há mais de N horas. */
+  draftHours: z.number().int().min(0).max(720),
+  /** Orçamento enviado há mais de N dias sem resposta. */
+  sentDays: z.number().int().min(0).max(90),
+  /** Avisar N dias antes de um vencimento (validade do orçamento, parcela a receber, prazo de entrega). */
+  dueDays: z.number().int().min(0).max(30),
+  /** Cliente sem trabalho ativo há N dias: sugerir retomada. */
+  inactiveDays: z.number().int().min(0).max(730),
+  /** Oportunidade em aberto sem contato registrado há N dias ("falta de retorno"). */
+  staleDays: z.number().int().min(0).max(90),
+  /** Contrato assinado / negociação ganha sem projeto: sugerir criar o projeto. */
+  suggestProject: z.boolean(),
+  /** Projeto entregue sem avaliação do cliente: sugerir pedir a avaliação. */
+  suggestReview: z.boolean(),
+});
+
+export const settingsSchemas = { proposal, finance, notifications, alerts } as const;
 export type SettingsKey = keyof typeof settingsSchemas;
 export const SETTINGS_KEYS = Object.keys(settingsSchemas) as SettingsKey[];
 export type Settings = { [K in SettingsKey]: z.infer<(typeof settingsSchemas)[K]> };
@@ -56,6 +77,7 @@ export const defaultSettings: Settings = {
   },
   finance: { cashReserveCents: 0, cashReserveGoalCents: 0, note: "" },
   notifications: { notifyOnLead: true, leadEmails: [] },
+  alerts: { draftHours: 24, sentDays: 3, dueDays: 2, inactiveDays: 90, staleDays: 7, suggestProject: true, suggestReview: true },
 };
 
 export function resolveSetting<K extends SettingsKey>(key: K, stored: unknown): Settings[K] {
