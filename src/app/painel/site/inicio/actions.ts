@@ -20,7 +20,7 @@ import {
 } from "@/lib/site/home-layout";
 import { parseInput } from "@/server/action";
 import { invalidateSite } from "@/server/site/cache";
-import { getHomeLayoutForEdit, resetHomeLayout, saveHomeLayout } from "@/server/site/home-layout";
+import { applyShortHomeLayout, getHomeLayoutForEdit, resetHomeLayout, restoreHomeLayoutBackup, saveHomeLayout } from "@/server/site/home-layout";
 
 const sectionId = z.enum(HOME_SECTION_IDS, { error: "Seção desconhecida. Recarregue a página." });
 
@@ -79,4 +79,25 @@ export async function resetHomeLayoutAction(_prev: ActionState, _formData: FormD
   await logAudit({ user, action: "restore", entity: "site_content", entityId: "homeLayout", summary: "Restaurou a ordem original da página inicial" });
   refresh();
   return actionOk("Ordem original restaurada.");
+}
+
+/** Versão curta: só topo (banners) e rodapé. Guarda a página atual para poder voltar. */
+export async function applyShortHomeAction(_prev: ActionState, _formData: FormData): Promise<ActionState> {
+  const user = await requirePermission("site", "editar");
+  await applyShortHomeLayout(user.id);
+  invalidateSite();
+  await logAudit({ user, action: "update", entity: "site_content", entityId: "homeLayout", summary: "Aplicou a versão curta da página inicial (todas as seções ocultas)" });
+  refresh();
+  return actionOk("Versão curta aplicada. A página anterior ficou guardada para restaurar.");
+}
+
+/** Volta à página inicial de antes da versão curta (mesma ordem e mesmas seções ligadas). */
+export async function restoreHomeBackupAction(_prev: ActionState, _formData: FormData): Promise<ActionState> {
+  const user = await requirePermission("site", "editar");
+  const restored = await restoreHomeLayoutBackup(user.id);
+  if (!restored) return actionError("Não há página anterior guardada. Ligue as seções pela lista acima.");
+  invalidateSite();
+  await logAudit({ user, action: "restore", entity: "site_content", entityId: "homeLayout", summary: "Restaurou a página inicial anterior à versão curta" });
+  refresh();
+  return actionOk("Página inicial anterior restaurada.");
 }

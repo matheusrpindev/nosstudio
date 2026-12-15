@@ -30,6 +30,8 @@ export const HOME_SECTION_IDS = [
 export type HomeSectionId = (typeof HOME_SECTION_IDS)[number];
 
 export const HOME_LAYOUT_KEY = "homeLayout";
+/** Cópia da ordem/visibilidade de antes da "versão curta", para restaurar a página inicial anterior. */
+export const HOME_LAYOUT_BACKUP_KEY = "homeLayoutBackup";
 
 export type HomeSectionState = { id: HomeSectionId; visible: boolean };
 export type HomeLayout = HomeSectionState[];
@@ -167,3 +169,30 @@ export function isDefaultHomeLayout(layout: HomeLayout): boolean {
 export function isHomeSectionId(value: unknown): value is HomeSectionId {
   return typeof value === "string" && isSectionId(value);
 }
+
+/** Versão curta (briefing de 14/12): só topo e rodapé — todas as seções desligadas, mantendo a ordem. */
+export function shortHomeLayout(layout: HomeLayout): HomeLayout {
+  return layout.map((item) => ({ ...item, visible: false }));
+}
+
+export function isShortHomeLayout(layout: HomeLayout): boolean {
+  return layout.every((item) => !item.visible);
+}
+
+/**
+ * Para onde foi o conteúdo de cada seção da página inicial (âncora antiga → página interna). Usado para não
+ * quebrar links antigos como `/#faq` quando a seção está desligada (`<HomeAnchorRedirect>`).
+ * A chave é o `id` do HTML da seção em src/app/(site)/page.tsx.
+ */
+export const HOME_ANCHOR_DESTINATIONS: Record<string, string> = {
+  servicos: "/servicos",
+  portfolio: "/portfolio",
+  diferenciais: "/sobre#sobre-diferenciais",
+  "quem-somos": "/sobre#sobre-fundadores",
+  "como-funciona": "/servicos#servicos-como-funciona",
+  pacotes: "/planos",
+  avulsos: "/planos#planos-avulsos",
+  eventos: "/eventos-e-casamentos",
+  faq: "/contato#duvidas",
+  contato: "/contato#formulario",
+};

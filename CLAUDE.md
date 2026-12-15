@@ -139,6 +139,9 @@ scripts/                    migrate.ts, seed.ts, create-user.ts
 - Serviços: cada serviço publicado tem página própria (`/servicos/[slug]`). Benefícios, FAQ do serviço e trabalhos
   relacionados nascem vazios e só renderizam quando preenchidos no painel.
 - Página inicial: a ordem e a visibilidade das seções vêm de `getHomeLayout()` (Editar site › Página inicial).
+  "Versão curta" (só topo e rodapé) = todas as seções desligadas, com a página anterior guardada em
+  `homeLayoutBackup` para restaurar; os conteúdos vivem também nas páginas internas (diferenciais em /sobre, dúvidas
+  em /contato) e âncora antiga de seção desligada é desviada por `HOME_ANCHOR_DESTINATIONS` (`<HomeAnchorRedirect>`).
   O topo é o carrossel de banners (`getBanners()`, Editar site › Banners) quando há algum no ar; sem nenhum, o
   `<HomeHero>`. Banner e aviso agendados não vão para o HTML antes da hora (cache que vence no instante da
   mudança: `announcementCacheLife`). O banner usa consultas de contêiner (`src/components/site/banner.css`)

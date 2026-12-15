@@ -3,6 +3,7 @@ import { ContactChannels, FaqAccordion, ServicePanels, StatementBanner, Steps, t
 import { SiteButtonLink, SiteLink } from "@/components/site/button";
 import { DifferentialsList, ServiceIndex, StandaloneIndex } from "@/components/site/home-blocks";
 import { HomeBanners } from "@/components/site/banner-section";
+import { HomeAnchorRedirect } from "@/components/site/home-anchor-redirect";
 import { HomeHero } from "@/components/site/home-hero";
 import { Accented, Display, Section, SectionHeader } from "@/components/site/layout";
 import { LeadForm } from "@/components/site/lead-form";
@@ -366,6 +367,8 @@ export default async function HomePage() {
       )}
 
       {sections}
+      {/* âncoras antigas (/#faq…) de seções desligadas levam à página interna correspondente */}
+      <HomeAnchorRedirect />
 
       {/* PONTO DE ENCAIXE · EXPERIÊNCIA INTERATIVA ("Antes de ir, deixe sua marca." — câmera, celular e contador
           de visitas): entra aqui, entre a última seção e o rodapé, na próxima etapa. */}

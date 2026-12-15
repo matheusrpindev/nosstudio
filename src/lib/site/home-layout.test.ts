@@ -121,3 +121,20 @@ describe("ordem e visibilidade das seções da página inicial", () => {
     expect(resolveHomeLayout(JSON.parse(JSON.stringify(layout)))).toEqual(layout);
   });
 });
+
+describe("versão curta", () => {
+  it("desliga todas as seções mantendo a ordem", async () => {
+    const { defaultHomeLayout, isShortHomeLayout, moveHomeSection, shortHomeLayout } = await import("./home-layout");
+    const custom = moveHomeSection(defaultHomeLayout, "faq", "up");
+    const short = shortHomeLayout(custom);
+    expect(short.map((item) => item.id)).toEqual(custom.map((item) => item.id));
+    expect(isShortHomeLayout(short)).toBe(true);
+    expect(isShortHomeLayout(custom)).toBe(false);
+    expect(custom.every((item) => item.visible)).toBe(true); // não altera a lista original (é ela que fica guardada)
+  });
+
+  it("toda âncora antiga aponta para uma página interna", async () => {
+    const { HOME_ANCHOR_DESTINATIONS } = await import("./home-layout");
+    for (const destination of Object.values(HOME_ANCHOR_DESTINATIONS)) expect(destination).toMatch(/^\/[a-z-]+(#[a-z-]+)?$/);
+  });
+});

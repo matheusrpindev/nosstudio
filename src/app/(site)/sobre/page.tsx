@@ -3,6 +3,7 @@ import { AboutFounders } from "@/components/site/about-founders";
 import { AboutValues } from "@/components/site/about-values";
 import { CtaBand, StatementBanner } from "@/components/site/blocks";
 import { SiteButtonLink } from "@/components/site/button";
+import { DifferentialsList } from "@/components/site/home-blocks";
 import { Display, PageHeader, Section, SectionHeader } from "@/components/site/layout";
 import { AccentMark, RingsMark } from "@/components/site/marks";
 import { PhotoSlot } from "@/components/site/photo-slot";
@@ -30,7 +31,8 @@ const LABELS = {
  */
 export default async function AboutPage() {
   const [content, images] = await Promise.all([getSiteContent(), getSiteImages()]);
-  const { about, general, home } = content;
+  const { about, general, home, differentials } = content;
+  const diffItems = differentials.items.filter((item) => item.title);
   const next = sectionCounter();
 
   const founders = about.founders.filter((founder) => founder.name);
@@ -148,6 +150,14 @@ export default async function AboutPage() {
               {about.values.eyebrow}
             </h2>
           )}
+        </Section>
+      ) : null}
+
+      {/* Diferenciais (os mesmos da página inicial; aqui ficam sempre, mesmo com a home na versão curta) */}
+      {diffItems.length > 0 ? (
+        <Section id="sobre-diferenciais" tone="grafite" number={next()} label={differentials.eyebrow} labelledBy="sobre-diferenciais-titulo">
+          <SectionHeader id="sobre-diferenciais-titulo" title={differentials.title} />
+          <DifferentialsList items={diffItems} />
         </Section>
       ) : null}
 

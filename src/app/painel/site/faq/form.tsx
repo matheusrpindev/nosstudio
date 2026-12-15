@@ -15,7 +15,7 @@ export function FaqForm({ action, faq }: { action: FormAction; faq: Faq | null }
       <MarkdownField name="answer" label="Resposta" optional rows={8} maxLength={6000} defaultValue={faq?.answer} hint="Sem resposta preenchida, a pergunta não pode ser publicada." />
       <div className="space-y-1">
         <Switch name="published" label="Publicada no site" hint="Desligada, fica como rascunho e não aparece para os visitantes. Só publique depois que os sócios revisarem a resposta." defaultChecked={faq?.published ?? false} />
-        <Switch name="showOnHome" label="Mostrar na página inicial" hint="Aparece no resumo de perguntas da página inicial (só se estiver publicada)." defaultChecked={faq?.showOnHome ?? false} />
+        <Switch name="showOnHome" label="Mostrar na página inicial e em Contato" hint="Aparece no resumo de perguntas da página inicial e no fim da página Contato (só se estiver publicada)." defaultChecked={faq?.showOnHome ?? false} />
         <Switch name="showOnWeddings" label="Mostrar em Eventos e Casamentos" hint="Aparece nas perguntas da página de Eventos e Casamentos (só se estiver publicada). Sem nenhuma das duas marcas, a pergunta publicada não aparece em lugar nenhum." defaultChecked={faq?.showOnWeddings ?? false} />
       </div>
       <FormActions>

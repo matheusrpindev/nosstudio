@@ -268,6 +268,16 @@ A foto não é cortada: o site só muda o ponto que mostra, então dá para refa
 - Ao **trocar** ou **remover** uma foto e salvar, ou ao **excluir** o depoimento, projeto, serviço ou lançamento que a usava, o arquivo antigo é apagado do servidor (se nada mais o usar).
 - Navegadores e serviços de busca podem guardar uma cópia por até **24 horas** depois que a foto sai do ar. Os backups antigos também guardam o arquivo até serem substituídos.
 
+### Página inicial curta (e como voltar)
+
+Em **Editar site › Página inicial**, o cartão **Versão curta** deixa a página inicial só com o topo (os banners) e o rodapé, para o visitante chegar ao pedido de proposta sem percorrer a página inteira.
+
+- **Aplicar versão curta** desliga todas as seções de uma vez. Nada é apagado: textos, fotos, planos e perguntas continuam cadastrados.
+- A página de antes fica guardada. **Restaurar página anterior** devolve as mesmas seções, na mesma ordem.
+- Também dá para religar só algumas seções pela lista, uma a uma.
+- Os conteúdos continuam nas páginas internas: história e **diferenciais** em Sobre, **processo** em Serviços, **avulsos** em Planos, **dúvidas** e **formulário** em Contato (as perguntas marcadas como "Mostrar na página inicial e em Contato").
+- Links antigos que apontavam para um trecho da página inicial (por exemplo, o das dúvidas) passam a abrir a página interna correspondente.
+
 ### Banners (carrossel da página inicial)
 
 Em **Banners** fica o carrossel do topo da página inicial. O site mostra, na ordem da lista, os banners **ligados e dentro do período** (no máximo oito). Com um banner só, ele aparece parado, sem setas. **Sem nenhum banner no ar, a página inicial volta a mostrar a abertura padrão** (o título grande com o campo roxo), então dá para desligar tudo sem deixar o topo vazio.
