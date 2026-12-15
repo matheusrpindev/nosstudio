@@ -8,9 +8,12 @@
  *    ao fechar a cabine e ao sair da aba;
  *  - a foto é montada num <canvas> NO APARELHO, com a marca, e só sai dali se a pessoa baixar ou compartilhar.
  *    Nada é enviado ao servidor, guardado ou medido (nem clique): não há `fetch` de imagem nem `data-track` aqui.
+ * Visual de câmera: moldura de visor sobre a imagem ao vivo, disparador redondo, clarão branco e som de obturador
+ * no clique (sintetizado no aparelho, o mesmo do rodapé — só toca em resposta ao toque da própria pessoa).
  * Só vídeo (sem microfone). Cabeçalho: `Permissions-Policy: camera=(self)` em next.config.ts.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { FooterSound } from "./footer-experience-sound";
 import { BOOTH_CARD, BOOTH_FILE_NAME, BOOTH_LOGO, boothErrorMessage, boothLayout, squareCrop } from "@/lib/site/photo-booth";
 
 type Phase = "idle" | "starting" | "live" | "shot";
@@ -38,6 +41,20 @@ export function PhotoBooth({ title, text }: { title: string; text: string }) {
   const [phase, setPhase] = useState<Phase>("idle");
   const [error, setError] = useState("");
   const [canShare, setCanShare] = useState(false);
+  /** Cada foto troca a chave do clarão, para a animação recomeçar. */
+  const [flash, setFlash] = useState(0);
+  const soundRef = useRef<FooterSound | null>(null);
+
+  // O som nasce num toque da pessoa ("Ligar câmera"): fora de um gesto o navegador não deixa tocar.
+  const prepareSound = () => {
+    if (soundRef.current) return soundRef.current.resume();
+    import("./footer-experience-sound")
+      .then(({ createFooterSound }) => {
+        soundRef.current ??= createFooterSound();
+        soundRef.current?.resume();
+      })
+      .catch(() => undefined);
+  };
 
   const stopCamera = useCallback(() => {
     streamRef.current?.getTracks().forEach((track) => track.stop());
@@ -61,6 +78,8 @@ export function PhotoBooth({ title, text }: { title: string; text: string }) {
       document.removeEventListener("visibilitychange", onHide);
       window.removeEventListener("pagehide", turnOff);
       stopCamera();
+      soundRef.current?.close();
+      soundRef.current = null;
     };
   }, [turnOff, stopCamera]);
 
@@ -74,6 +93,7 @@ export function PhotoBooth({ title, text }: { title: string; text: string }) {
 
   const turnOn = async () => {
     setError("");
+    prepareSound();
     if (!navigator.mediaDevices?.getUserMedia) {
       setError(boothErrorMessage("unsupported"));
       return;
@@ -108,6 +128,8 @@ export function PhotoBooth({ title, text }: { title: string; text: string }) {
     const context = canvas?.getContext("2d");
     if (!video || !canvas || !crop || !context) return;
     const { photo, logo } = boothLayout();
+    soundRef.current?.shutter();
+    setFlash((count) => count + 1);
     canvas.width = BOOTH_CARD.width;
     canvas.height = BOOTH_CARD.height;
     context.fillStyle = "#F6F4EF";
@@ -118,6 +140,25 @@ export function PhotoBooth({ title, text }: { title: string; text: string }) {
     context.scale(-1, 1);
     context.drawImage(video, crop.x, crop.y, crop.width, crop.height, 0, 0, photo.width, photo.height);
     context.restore();
+    // cantos de visor sobre a foto (o mesmo motivo da marca)
+    const inset = 34;
+    const arm = 96;
+    context.strokeStyle = "#F6F4EF";
+    context.lineWidth = 7;
+    context.lineCap = "round";
+    context.lineJoin = "round";
+    for (const [cx, cy, dx, dy] of [
+      [photo.x + inset, photo.y + inset, 1, 1],
+      [photo.x + photo.width - inset, photo.y + inset, -1, 1],
+      [photo.x + inset, photo.y + photo.height - inset, 1, -1],
+      [photo.x + photo.width - inset, photo.y + photo.height - inset, -1, -1],
+    ] as const) {
+      context.beginPath();
+      context.moveTo(cx + dx * arm, cy);
+      context.lineTo(cx, cy);
+      context.lineTo(cx, cy + dy * arm);
+      context.stroke();
+    }
     stopCamera(); // a foto já está no canvas: a câmera não precisa mais ficar ligada
     const image = await loadLogo();
     if (image) context.drawImage(image, logo.x, logo.y, logo.width, logo.height);
@@ -172,18 +213,44 @@ export function PhotoBooth({ title, text }: { title: string; text: string }) {
           </div>
           {text ? <p className="s-booth__text">{text}</p> : null}
 
-          <div className="s-booth__view" data-phase={phase}>
-            {/* o vídeo só recebe imagem depois de "Ligar câmera"; sem áudio */}
-            <video ref={videoRef} className="s-booth__video" playsInline muted hidden={!live} aria-label="Imagem da sua câmera, ao vivo" />
-            <canvas ref={canvasRef} className="s-booth__canvas" hidden={phase !== "shot"} role="img" aria-label="Sua foto com a marca da NÓS" />
-            {phase === "idle" || phase === "starting" ? (
-              <p className="s-booth__placeholder">{phase === "starting" ? "Aguardando a sua permissão…" : "A câmera está desligada."}</p>
-            ) : null}
+          <div className="s-booth__body">
+            <div className="s-booth__top" aria-hidden="true">
+              <span className="s-booth__stripes" />
+              <span className="s-booth__lamp" data-on={live ? "" : undefined} />
+            </div>
+            <div className="s-booth__view" data-phase={phase}>
+              {/* o vídeo só recebe imagem depois de "Ligar câmera"; sem áudio */}
+              <video ref={videoRef} className="s-booth__video" playsInline muted hidden={!live} aria-label="Imagem da sua câmera, ao vivo" />
+              <canvas ref={canvasRef} className="s-booth__canvas" hidden={phase !== "shot"} role="img" aria-label="Sua foto com a marca da NÓS" />
+              {phase === "idle" || phase === "starting" ? (
+                <p className="s-booth__placeholder">{phase === "starting" ? "Aguardando a sua permissão…" : "A câmera está desligada."}</p>
+              ) : null}
+              {live ? (
+                <>
+                  <span className="s-booth__finder" aria-hidden="true">
+                    <span className="s-booth__corner" />
+                    <span className="s-booth__corner" />
+                    <span className="s-booth__corner" />
+                    <span className="s-booth__corner" />
+                    <span className="s-booth__cross" />
+                  </span>
+                  <p className="s-booth__on">
+                    <span className="s-booth__dot" aria-hidden="true" />
+                    Câmera ligada
+                  </p>
+                </>
+              ) : null}
+              {flash > 0 ? <span key={flash} className="s-booth__flash" aria-hidden="true" /> : null}
+            </div>
             {live ? (
-              <p className="s-booth__on">
-                <span className="s-booth__dot" aria-hidden="true" />
-                Câmera ligada
-              </p>
+              <div className="s-booth__deck">
+                <button type="button" className="s-booth__shutter" onClick={shoot} aria-label="Tirar foto">
+                  <span className="s-booth__shutter-core" aria-hidden="true" />
+                </button>
+                <span className="s-booth__deck-label" aria-hidden="true">
+                  Tirar foto
+                </span>
+              </div>
             ) : null}
           </div>
 
@@ -199,9 +266,6 @@ export function PhotoBooth({ title, text }: { title: string; text: string }) {
             ) : null}
             {live ? (
               <>
-                <button type="button" className="s-btn s-btn--primary" onClick={shoot}>
-                  Tirar foto
-                </button>
                 <button type="button" className="s-btn" onClick={turnOff}>
                   Desligar câmera
                 </button>
