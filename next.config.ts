@@ -1,5 +1,5 @@
 import type { NextConfig } from "next";
-import { storageOrigin } from "./src/lib/env";
+import { isStaging, storageOrigin } from "./src/lib/env";
 import { PUBLIC_CSP_SOURCE, publicCsp } from "./src/lib/security/csp";
 
 const isDev = process.env.NODE_ENV !== "production";
@@ -68,6 +68,8 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     return [
+      // Cópia de homologação: nada dela aparece no Google (o endereço oficial é outro).
+      ...(isStaging() ? [{ source: "/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] }] : []),
       // Tudo, exceto os arquivos enviados (que têm política própria logo abaixo).
       { source: "/((?!media/).*)", headers: securityHeaders },
       // CSP do site público (estático, sem nonce). Os ambientes privados recebem a deles do proxy.

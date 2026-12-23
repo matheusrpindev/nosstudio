@@ -1,0 +1,46 @@
+# Cópia de homologação no Render (plano gratuito), ligada ao MESMO banco (Turso) e aos MESMOS arquivos (R2) do site
+# oficial: o que os sócios mudam aqui já fica valendo lá. Passo a passo: docs/homologacao-render.md
+services:
+  - type: web
+    name: nosstudio-homologacao
+    runtime: node
+    plan: free
+    region: ohio
+    branch: claude/confident-heisenberg-eogbv0
+    # sem db:seed: o banco já tem o conteúdo
+    buildCommand: npm ci --include=dev && npm run db:migrate && npm run build
+    # direto no node (sem o npx, que ocupa memória à toa)
+    startCommand: node --max-old-space-size=256 node_modules/next/dist/bin/next start -H 0.0.0.0 -p $PORT
+    # a primeira chamada também renova o conteúdo do site a partir do banco
+    healthCheckPath: /api/health
+    autoDeployTrigger: commit
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NEXT_TELEMETRY_DISABLED
+        value: "1"
+      # O plano gratuito tem 512 MB. Sem estes dois ajustes o servidor cai ao tratar fotos seguidas (testado).
+      # O limite do Node vai no startCommand: no build ele faria falta.
+      - key: MALLOC_ARENA_MAX
+        value: "2"
+      - key: HOMOLOGACAO
+        value: "on"
+      - key: APP_TIMEZONE
+        value: America/Sao_Paulo
+      - key: APP_SECRET
+        generateValue: true
+      # o endereço que o Render der (https://….onrender.com), sem barra no final
+      - key: SITE_URL
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_AUTH_TOKEN
+        sync: false
+      - key: R2_ACCOUNT_ID
+        sync: false
+      - key: R2_BUCKET
+        value: nos-studio-media
+      - key: R2_ACCESS_KEY_ID
+        sync: false
+      - key: R2_SECRET_ACCESS_KEY
+        sync: false

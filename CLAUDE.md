@@ -221,6 +221,13 @@ scripts/                    migrate.ts, seed.ts, create-user.ts
   tabelas viram listas). Acessibilidade: rótulos, foco visível, navegação por teclado, `prefers-reduced-motion`.
 - `<Logo tone="tema">` acompanha o tema (roxo no claro, branco no escuro). `<Logo />` é Server Component (traçados pesados): em Client Components, receba o logo via `children`/prop.
 
+## Publicação
+
+- Cada publicação no Netlify custa 15 dos 300 créditos mensais (o site pausa quando acabam). Junte mudanças; commit que
+  não precisa ir ao ar agora leva `[skip netlify]` no título do último commit do envio.
+- Cópia de homologação no Render (`render.yaml`, `docs/homologacao-render.md`): usa o MESMO banco e bucket do oficial.
+  `HOMOLOGACAO=on` (`isStaging()`) = noindex e sem contar visitas; nunca no site oficial.
+
 ## Verificação
 
 ```

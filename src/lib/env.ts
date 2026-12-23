@@ -14,6 +14,13 @@ function appSecret(): string {
   return "dev-only-secret-nao-usar-em-producao-0000000000";
 }
 
+/**
+ * Cópia de homologação (`HOMOLOGACAO=on`): o mesmo código noutro endereço, ligado aos MESMOS dados do site oficial
+ * (docs/homologacao-render.md). Fica fora dos buscadores e não conta visitas. Função pura: serve ao next.config.ts.
+ */
+export const isStaging = (source: Record<string, string | undefined> = process.env): boolean =>
+  (source.HOMOLOGACAO || "").trim().toLowerCase() === "on";
+
 export const env = {
   isProd,
   /** URL pública do site, sem barra no final. Usada em links de e-mail, sitemap, Open Graph. */

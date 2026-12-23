@@ -15,6 +15,7 @@
  */
 import type { NextRequest } from "next/server";
 import { consumeRateLimit } from "@/lib/auth/rate-limit";
+import { isStaging } from "@/lib/env";
 import { rateLimitIp, UNKNOWN_IP } from "@/lib/client-ip";
 import { todayISO } from "@/lib/dates";
 import { BEACON_MAX_BYTES, parseBeacon } from "@/lib/metrics/beacon";
@@ -70,7 +71,8 @@ export async function POST(request: NextRequest) {
   const event = beacon.t === "e" ? parseTrackEvent(beacon.e) : null;
   if (beacon.t === "e" && !event) return reply(400);
 
-  // 3. o que não conta
+  // 3. o que não conta (a cópia de homologação grava no mesmo banco do site oficial: nenhuma visita dela entra)
+  if (isStaging()) return reply(204);
   const userAgent = (request.headers.get("user-agent") ?? "").slice(0, 300);
   if (isBotUserAgent(userAgent) || isPrefetchRequest(request.headers)) return reply(204);
   if (SESSION_COOKIES.some((name) => request.cookies.has(name))) return reply(204);

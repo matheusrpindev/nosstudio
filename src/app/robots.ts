@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 import { connection } from "next/server";
-import { env } from "@/lib/env";
+import { env, isStaging } from "@/lib/env";
 
 /**
  * Renderizado a cada requisição (`connection()`): `SITE_URL` costuma existir só em tempo de execução (Docker),
@@ -8,6 +8,7 @@ import { env } from "@/lib/env";
  */
 export default async function robots(): Promise<MetadataRoute.Robots> {
   await connection();
+  if (isStaging()) return { rules: [{ userAgent: "*", disallow: "/" }] };
   return {
     rules: [
       {
